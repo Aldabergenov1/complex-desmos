@@ -95,21 +95,9 @@ h2 { font: 17px/1.3 var(--math); margin: 0; padding: 9px 14px; border-bottom: 1p
   .side { grid-row: 1 / 3; }
   .trace { border-left: 0; border-top: 1px solid var(--line); }
 }
-@media (max-width: 1240px) and (min-width: 721px) {
+@media (max-width: 1240px) and (min-width: 601px) {
   .tools.right { top: 52px; left: 10px; right: auto; }
 }
-@media (max-width: 720px) {
-  html, body { height: auto; }
-  body { display: block; }
-  .plane { height: 62vh; }
-  .tools.right { top: 52px; left: 10px; right: auto; }
-  .trace { height: 46vh; }
-  .side { border: 0; overflow: visible; }
-  body { display: flex; flex-direction: column; }
-  .plane { order: 1; flex: none; } .side { order: 2; } .trace { order: 3; flex: none; }
-  .row .del { opacity: 1; }
-}
-
 /* Inside a lesson: the plane on top, formulas and the second plane below it. */
 html.compact, html.compact body { height: 100%; }
 html.compact body { display: grid; grid-template: minmax(0, 1fr) minmax(210px, 42%) / minmax(0, 1fr) minmax(0, 1fr); font-size: 15px; }
@@ -127,4 +115,54 @@ html.compact .tools button { padding: 4px 8px; }
 html.compact .tools.right { top: 44px; left: 10px; right: auto; }
 html.compact .controls { padding: 6px 10px; }
 html.compact h2 { padding: 6px 12px; font-size: 15px; }
-@media (max-width: 480px) { html.compact .panels { padding: 6px 6px 0; flex-wrap: wrap; } html.compact .panels button { flex: 1 0 40%; margin-top: -1px; border-radius: 0; padding: 4px; } html.compact #s, html.compact .slider input[type=number] { display: none; } html.compact .controls { justify-content: space-between; gap: 4px; padding: 6px; } }
+
+#more, #rows-tab { display: none; }
+@media (pointer: coarse) {
+  .row .del { opacity: 1; }
+  input[type=range] { height: 34px; }
+}
+
+/* Phone: the plane on top, tabs under it, and one place shared by formulas and the second plane. */
+@media (max-width: 600px), (max-height: 440px) {
+  html, html.compact { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body, html.compact body, html.compact.no-panel body {
+    display: grid; grid-template: "plane" minmax(0, 1fr) "tabs" auto "title" auto "body" minmax(110px, 38%) "controls" auto / minmax(0, 1fr);
+    height: 100%; font-size: 16px;
+  }
+  .plane, html.compact .plane { grid-area: plane; }
+  .trace, html.compact .trace { display: contents; }
+  .panels, html.compact .panels { grid-area: tabs; padding: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); overflow: auto hidden; scrollbar-width: none; }
+  .panels button, .panels button:first-child, .panels button:last-child { flex: 1 0 auto; margin: 0; border: 0; border-radius: 0; padding: 0 8px; height: 40px; font-size: 15.5px; background: none; color: var(--soft); }
+  #rows-tab { display: block; }
+  .panels button[aria-checked=true], html.formulas .panels #rows-tab { background: none; color: var(--ink); box-shadow: inset 0 -3px var(--accent); }
+  html.formulas .panels [data-panel] { color: var(--soft); box-shadow: none; }
+  h2, html.compact h2 { grid-area: title; font-size: 15px; padding: 5px 12px; border: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .trace-canvas { grid-area: body; }
+  .controls, html.compact .controls { grid-area: controls; padding: 4px 12px; }
+  .side, html.compact .side, html.compact.no-panel .side { grid-area: title-start / 1 / controls-end / 2; border: 0; overflow-y: auto; overscroll-behavior: contain; contain: size; background: var(--bg); }
+  html:not(.formulas):not(.no-panel) .side { display: none; }
+  html.formulas h2, html.formulas .trace-canvas, html.formulas .controls { display: none; }
+  html.compact.no-panel :is(.panels, h2, .trace-canvas, .controls) { display: none; }
+  html.compact.no-panel .side { border-top: 1px solid var(--line); }
+
+  .row .mark, .row input.text, .row .del, html.compact .row .mark, html.compact .row input.text, html.compact .row .del { height: 42px; }
+  .row input.text, html.compact .row input.text { font-size: 18px; }
+  .slider input[type=number] { font-size: 16px; }
+
+  #more { display: block; position: absolute; z-index: 2; top: 8px; left: 8px; height: 36px; padding: 0 12px; }
+  #more.busy { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #home { width: 40px; height: 40px; right: 8px; bottom: 8px; }
+  .tools, html.compact .tools { display: none; top: 50px; left: 8px; right: auto; max-width: calc(100% - 16px); overflow: auto hidden; scrollbar-width: none; }
+  .tools.right, html.compact .tools.right { top: 92px; }
+  html.tools-open .tools, html.compact.tools-open .tools { display: flex; }
+  .tools button, html.compact .tools button { padding: 0 10px; height: 38px; white-space: nowrap; margin: 0 0 0 -1px; border-radius: 0; }
+  .tools button:first-child, html.compact .tools button:first-child { margin-left: 0; }
+}
+/* Phone on its side: the plane on the left at full height. */
+@media (max-height: 440px) and (min-width: 560px) {
+  body, html.compact body {
+    grid-template: "plane tabs" auto "plane title" auto "plane body" minmax(0, 1fr) "plane controls" auto / minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+  html.compact.no-panel body { grid-template: "plane title" 0 "plane body" minmax(0, 1fr) "plane controls" 0 / minmax(0, 1.1fr) minmax(0, 1fr); }
+  .side, html.compact .side, html.compact.no-panel .side { grid-area: title-start / 2 / controls-end / 3; border-left: 1px solid var(--line); }
+}

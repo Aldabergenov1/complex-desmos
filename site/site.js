@@ -4,7 +4,7 @@
 
 const TEXT = {
   ru: {
-    brand: 'Контур', map: 'Дорожная карта', calc: 'Калькулятор', lesson: (n) => `Урок ${n}`,
+    brand: 'Контур', map: 'Дорожная карта', mapShort: 'Карта', calc: 'Калькулятор', lesson: (n) => `Урок ${n}`,
     heading: 'Основы ТФКП за один обход', site: 'Контур: основы ТФКП',
     intro: 'Сорок девять уроков: от умножения точек плоскости до вычетов, геометрии Лобачевского, критерия Найквиста и простых чисел. Многие объяснения опираются на книгу Тристана Нидэма Visual Complex Analysis. Нужны производные, интегралы и немного терпения. Рядом с текстом открыт калькулятор, в нём можно всё потрогать, а в конце каждого урока есть задачи.',
     start: 'Начать', resume: 'Продолжить', repeat: 'Повторить', passed: (n, all) => `Пройдено ${n}\u00a0из\u00a0${all}`, done: 'пройден',
@@ -14,11 +14,11 @@ const TEXT = {
     open: 'Сцена открыта. Теперь добейся условия и проверь ещё раз.', notYet: 'Условие пока не выполнено.',
     placeholder: 'например 2πi или 1/2', placeholderF: (v) => `формула от ${v}`, tasks: (n, all) => `Решено задач: ${n} из ${all}`,
     mark: 'Отметить пройденным', unmark: 'Снять отметку', prev: 'Назад', next: (t) => `Дальше: ${t}`, toMap: 'К дорожной карте',
-    theme: 'Тёмная или светлая тема', language: 'English version', answer: 'Ответ', guess: 'Сначала угадай', reply: 'Показать ответ',
+    theme: 'Тёмная или светлая тема', language: 'English version', unfold: 'Развернуть калькулятор', fold: 'Свернуть калькулятор', full: 'На весь экран', half: 'На половину экрана', answer: 'Ответ', guess: 'Сначала угадай', reply: 'Показать ответ',
     book: (s) => `Подробнее у Нидэма, Visual Complex Analysis: §${s}`,
   },
   en: {
-    brand: 'Contour', map: 'Roadmap', calc: 'Calculator', lesson: (n) => `Lesson ${n}`,
+    brand: 'Contour', map: 'Roadmap', mapShort: 'Map', calc: 'Calculator', lesson: (n) => `Lesson ${n}`,
     heading: 'Complex analysis in one loop', site: 'Contour: basics of complex analysis',
     intro: 'Forty-nine lessons, from multiplying points of the plane to residues, hyperbolic geometry, the Nyquist criterion and prime numbers. Many explanations draw on Tristan Needham\'s Visual Complex Analysis. You need derivatives, integrals and some patience. A calculator sits next to the text so you can try everything, and every lesson ends with problems.',
     start: 'Start', resume: 'Continue', repeat: 'Review', passed: (n, all) => `Done: ${n}\u00a0of\u00a0${all}`, done: 'done',
@@ -28,7 +28,7 @@ const TEXT = {
     open: 'The scene is open. Now reach the goal and check again.', notYet: 'The condition is not met yet.',
     placeholder: 'for example 2πi or 1/2', placeholderF: (v) => `a formula in ${v}`, tasks: (n, all) => `Problems solved: ${n} of ${all}`,
     mark: 'Mark as done', unmark: 'Remove the mark', prev: 'Back', next: (t) => `Next: ${t}`, toMap: 'To the roadmap',
-    theme: 'Dark or light theme', language: 'Русская версия', answer: 'Answer', guess: 'Guess first', reply: 'Show the answer',
+    theme: 'Dark or light theme', language: 'Русская версия', unfold: 'Unfold the calculator', fold: 'Fold the calculator', full: 'Full screen', half: 'Half of the screen', answer: 'Answer', guess: 'Guess first', reply: 'Show the answer',
     book: (s) => `More in Needham, Visual Complex Analysis: §${s}`,
   },
 };
@@ -73,19 +73,114 @@ function calculator() {
   return calcReady;
 }
 
-async function showScene(block) {
-  for (const b of document.querySelectorAll('[data-scene].on')) b.classList.remove('on');
-  block.classList.add('on');
+async function loadScene(block) {
+  waiting = null;
   const calc = await calculator();
   if (block.classList.contains('on')) calc.lesson(JSON.parse(block.dataset.scene));
 }
+
+/** asked: the reader pressed a button. Otherwise a folded calculator stays folded and loads the scene when opened. */
+function showScene(block, asked = false) {
+  for (const b of document.querySelectorAll('[data-scene].on')) b.classList.remove('on');
+  block.classList.add('on');
+  $('sheet-title').textContent = block.querySelector('h3')?.textContent || t().calc;
+  waiting = block;
+  if (narrow.matches && sheet === 'min') {
+    if (!asked) return null;
+    setSheet('half');
+  }
+  if (asked && narrow.matches) block.scrollIntoView({ block: 'start' });
+  return waiting ? loadScene(block) : calcReady;
+}
+
+// ---------- calculator on a phone: a sheet at the bottom that folds into a strip ----------
+
+const narrow = matchMedia('(max-width: 1000px)');
+const STRIP = 48, HEADER = 52;
+let sheet = 'min', waiting = null;
+
+const low = () => window.innerHeight < 520; // a phone on its side: half a screen is of no use
+const heightOf = (state) => (state === 'min' ? STRIP : state === 'half' && !low() ? Math.round(window.innerHeight * 0.58) : window.innerHeight - HEADER);
+
+// The height changes at once and the sheet slides by transform: resizing it frame by frame would redraw the portrait each time.
+let slide = null;
+function slideFrom(before) {
+  const box = $('calc'), after = box.offsetHeight, gap = after - before;
+  if (!narrow.matches || document.body.dataset.page !== 'lesson' || Math.abs(gap) < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (gap < 0) { box.style.height = `${before}px`; document.body.classList.add('folding'); }
+  const moves = gap > 0 ? [`translateY(${gap}px)`, 'none'] : ['none', `translateY(${-gap}px)`];
+  const now = box.animate(moves.map((transform) => ({ transform })), { duration: 260, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'forwards' });
+  slide = now;
+  // The end state is held until the height catches up; the timer covers pages in the background, which get no frames.
+  const done = () => { if (slide === now) settle(); };
+  now.onfinish = done;
+  setTimeout(done, 400);
+}
+function settle() { slide?.cancel(); slide = null; $('calc').style.height = ''; document.body.classList.remove('folding'); }
+
+function setSheet(state) {
+  const before = $('calc').offsetHeight;
+  settle();
+  sheet = state === 'half' && low() ? 'full' : state;
+  document.body.dataset.sheet = sheet;
+  slideFrom(before);
+  $('sheet-toggle').setAttribute('aria-expanded', sheet !== 'min');
+  $('sheet-toggle').title = sheet === 'min' ? t().unfold : t().fold;
+  $('sheet-size').title = sheet === 'full' ? t().half : t().full;
+  $('sheet-size').setAttribute('aria-label', $('sheet-size').title);
+  $('sheet-size').hidden = low();
+  if (waiting && (sheet !== 'min' || !narrow.matches)) loadScene(waiting);
+}
+const fold = () => setSheet(sheet === 'min' ? 'half' : 'min');
+$('sheet-size').onclick = () => setSheet(sheet === 'full' ? 'half' : 'full');
+$('sheet-toggle').onclick = (e) => { if (e.detail === 0) fold(); }; // keyboard; taps are handled below together with dragging
+
+let pull = null;
+$('sheet').addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || e.target.closest('#sheet-size')) return;
+  $('sheet').setPointerCapture(e.pointerId);
+  settle();
+  pull = { y: e.clientY, height: $('calc').offsetHeight, moved: false, last: e.clientY, time: e.timeStamp, speed: 0 };
+});
+$('sheet').addEventListener('pointermove', (e) => {
+  if (!pull) return;
+  if (!pull.moved && Math.abs(e.clientY - pull.y) < 6) return;
+  if (!pull.moved) { pull.moved = true; document.body.classList.add('pulling'); if (waiting) loadScene(waiting); }
+  if (e.timeStamp > pull.time) pull.speed = (pull.last - e.clientY) / (e.timeStamp - pull.time);
+  pull.last = e.clientY; pull.time = e.timeStamp;
+  $('calc').style.height = `${Math.max(STRIP, Math.min(heightOf('full'), pull.height + pull.y - e.clientY))}px`;
+});
+function release(e) {
+  if (!pull) return;
+  const { moved, speed } = pull, height = $('calc').offsetHeight;
+  pull = null;
+  document.body.classList.remove('pulling');
+  if (e.type === 'pointercancel') { setSheet(sheet); return; }
+  if (!moved) { fold(); return; }
+  const states = low() ? ['min', 'full'] : ['min', 'half', 'full'];
+  const flick = Math.abs(speed) > 0.45 && states.filter((s) => (speed > 0 ? heightOf(s) > height : heightOf(s) < height));
+  setSheet(flick && flick.length ? flick.at(speed > 0 ? 0 : -1) : states.reduce((a, b) => (Math.abs(heightOf(b) - height) < Math.abs(heightOf(a) - height) ? b : a)));
+}
+$('sheet').addEventListener('pointerup', release);
+$('sheet').addEventListener('pointercancel', release);
+
+narrow.addEventListener('change', () => setSheet('min'));
+window.addEventListener('resize', () => { if (narrow.matches && sheet !== 'min' && !pull) { setSheet(sheet); settle(); } });
+// Typing an answer needs the text, not the calculator: together with the keyboard they do not fit.
+$('text').addEventListener('focusin', (e) => { if (e.target.matches('input') && narrow.matches && sheet !== 'min') setSheet('min'); });
+// Safari does not shrink the page for the keyboard, so the sheet is lifted above it by hand.
+window.visualViewport?.addEventListener('resize', () => {
+  const v = window.visualViewport, hidden = window.innerHeight - v.height - v.offsetTop;
+  const typing = document.activeElement?.tagName === 'IFRAME' && v.scale === 1 && hidden > 80;
+  document.documentElement.style.setProperty('--keyboard', typing ? `${Math.round(hidden)}px` : '0px');
+});
 
 // ---------- roadmap ----------
 
 const at = (k, r) => { const a = (2 * Math.PI * k) / lessons().length; return [r * Math.cos(a), -r * Math.sin(a)]; };
 
 function drawRing() {
-  const list = lessons(), total = list.length, R = 200;
+  const list = lessons(), total = list.length, R = 200, r = Math.min(17, (0.94 * Math.PI * R) / total);
   const light = theme === 'dark' ? '0.62 0.115' : '0.74 0.125';
   const stops = Array.from({ length: 25 }, (_, k) => `oklch(${light} ${28.6 - k * 15}) ${k * 15}deg`);
   const rings = [100, 50, 25, 12.5, 6.25].map((p) => `rgb(20 28 40 / .0) ${p / 2}%, rgb(20 28 40 / .2) ${p}%`).reverse();
@@ -99,7 +194,7 @@ function drawRing() {
       <circle r="${R}" fill="none" stroke="rgb(16 23 34 / .7)" stroke-width="8"/><circle r="${R}" fill="none" stroke="#fff" stroke-width="4"/>${arc}
       <path d="M -9 7 L 0 -11 L 9 7 Z" fill="#fff" stroke="#1b2330" stroke-width="1.5" transform="translate(${ax} ${ay}) rotate(${-180 / total})"/>
       <circle r="112" class="hub"/><text class="center" id="center"></text>
-      ${list.map((l, k) => { const [x, y] = at(k, R); return `<a class="node${marked.has(l.id) ? ' done' : ''}" href="#lesson/${l.id}" data-k="${k}" aria-label="${t().lesson(k + 1)}: ${l.title}" transform="translate(${x} ${y})"><circle r="17"/><text>${k + 1}</text></a>`; }).join('')}
+      ${list.map((l, k) => { const [x, y] = at(k, R); return `<a class="node${marked.has(l.id) ? ' done' : ''}" href="#lesson/${l.id}" data-k="${k}" aria-label="${t().lesson(k + 1)}: ${l.title}" transform="translate(${x} ${y})"><circle r="${r}"/><text style="font-size: ${1.05 * r}px">${k + 1}</text></a>`; }).join('')}
     </svg>`;
   const say = (text) => {
     const lines = [''];
@@ -201,7 +296,7 @@ const setup = {
     const spec = JSON.parse(node.dataset.spec), result = el('div', { hidden: true });
     result.setAttribute('role', 'status');
     node.append(el('div', { className: 'actions' }, button(t().check, 'main', async () => {
-      if (!node.classList.contains('on')) { await showScene(node); verdict(result, '', t().open); return; }
+      if (!node.classList.contains('on') || waiting === node) { await showScene(node, true); verdict(result, '', t().open); return; }
       const ok = (await calculator()).checkScene(spec.checks, spec.keep);
       verdict(result, ok ? 'right' : 'wrong', ok ? t().right : t().notYet);
       if (ok) win();
@@ -241,7 +336,7 @@ function openLesson(id) {
     node.prepend(el('p', { className: 'label', textContent: t().guess }));
     node.append(show);
   }
-  for (const block of article.querySelectorAll('[data-scene]')) block.append(button(t().show, 'load', () => showScene(block)));
+  for (const block of article.querySelectorAll('[data-scene]')) block.append(button(t().show, 'load', () => showScene(block, true)));
 
   const heads = [...article.querySelectorAll('h2')];
   article.prepend(
@@ -258,16 +353,21 @@ function openLesson(id) {
   article.append(end);
   progress();
   $('text').replaceChildren(article);
+  waiting = null; setSheet('min');
   showScene(article.querySelector('[data-scene]'));
 }
 
 // ---------- language, theme, navigation ----------
+
+const phone = matchMedia('(max-width: 520px)');
+phone.addEventListener('change', () => applySettings());
 
 function applySettings() {
   document.documentElement.lang = lang;
   for (const frame of document.querySelectorAll('iframe')) frame.title = t().calc;
   document.documentElement.dataset.theme = theme;
   for (const node of document.querySelectorAll('[data-text]')) node.textContent = t()[node.dataset.text];
+  document.querySelector('[data-tab=map]').textContent = phone.matches ? t().mapShort : t().map;
   $('lang').textContent = lang === 'en' ? 'RU' : 'EN';
   $('lang').title = t().language;
   $('theme').textContent = '◐';

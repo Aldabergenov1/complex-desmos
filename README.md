@@ -26,6 +26,9 @@ This creates two files. Both open with a double click and work offline in any br
 Everything is available in English and Russian, in light and dark themes. The course opens in Russian the first time:
 press **EN** in the top right corner. Your choice and progress are stored in the browser.
 
+On a phone the calculator is a sheet at the bottom of a lesson: tap or drag its strip to fold and unfold it, and zoom the
+plane with two fingers.
+
 The order of topics and many explanations follow T. Needham, *Visual Complex Analysis*, 25th Anniversary Edition,
 Oxford University Press, 2023. Lessons based on the book end with the matching section numbers. The last two sections, on the Laplace transform with control and on the gamma and zeta functions, go beyond it.
 

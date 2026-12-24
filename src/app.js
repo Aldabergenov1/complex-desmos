@@ -58,18 +58,21 @@ function requestDraw() {
   requestAnimationFrame(() => { queued = false; draw(); });
 }
 
+// Phones have a density of 3 and more: beyond 2 the eye sees no gain, but the shader has twice the work.
+const density = () => Math.min(2, window.devicePixelRatio || 1);
+
 function fitCanvas(canvas, target) {
-  const box = canvas.parentElement.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const box = canvas.parentElement.getBoundingClientRect(), dpr = density();
   const w = Math.max(1, Math.round(box.width * dpr)), h = Math.max(1, Math.round(box.height * dpr));
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   if (target) { target.w = box.width; target.h = box.height; }
 }
 
 function draw() {
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = density();
   // In a lesson the second plane is visible only when it has something to show.
   document.documentElement.classList.toggle('no-panel', compact && state.panel === 'sum' && !activeTrace());
-  if (!$('plane').clientWidth) return; // the page is hidden
+  if (!$('plane').clientWidth || $('plane').clientHeight < 20) return; // the page is hidden or folded
   fitCanvas($('gl')); fitCanvas($('flow')); fitCanvas($('over'), plane); fitCanvas($('trace'), trace);
   plane.view = { x: state.view.x, y: state.view.y, scale: (2 * state.view.size) / Math.min(plane.w, plane.h) };
 
@@ -304,7 +307,8 @@ $('add').onclick = () => insertRow(makeRow(), state.rows.length, true);
 // ---------- mouse on the plane ----------
 
 const over = $('over');
-let drag = null;
+let drag = null, pinch = null;
+const fingers = new Map(); // pointerId -> position, for two-finger zoom
 const pointer = (e) => { const r = over.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 
 // Snapping to grid nodes within 6 px. Alt turns it off.
@@ -314,10 +318,31 @@ const snapper = (e) => (z) => {
   return z.map((x) => { const g = Math.round(x / step) * step; return Math.abs(x - g) < 6 * plane.view.scale ? g : x; });
 };
 
+const MIN_SIZE = 2e-4, MAX_SIZE = 1e4;
+function spread() {
+  const [a, b] = [...fingers.values()];
+  return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, span: Math.max(12, Math.hypot(a[0] - b[0], a[1] - b[1])) };
+}
+/** The point that was between the fingers stays between them. */
+function movePinch() {
+  const now = spread();
+  const size = Math.max(MIN_SIZE, Math.min(MAX_SIZE, (pinch.size * pinch.span) / now.span)), scale = (2 * size) / Math.min(plane.w, plane.h);
+  state.view = { x: pinch.z[0] - (now.x - plane.w / 2) * scale, y: pinch.z[1] + (now.y - plane.h / 2) * scale, size };
+  requestDraw();
+}
+
 over.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
   over.setPointerCapture(e.pointerId);
   const [x, y] = pointer(e), z = plane.at(x, y);
+  fingers.set(e.pointerId, [x, y]);
+  if (fingers.size === 2) {
+    finishDrag(true);
+    const s = spread();
+    pinch = { span: s.span, z: plane.at(s.x, s.y), size: state.view.size };
+  }
+  if (fingers.size > 1) return;
+  toggleTools(false);
   if (state.tool !== 'move') { drag = { kind: 'draw', from: snapper(e)(z), pts: [[x, y]] }; return; }
   const grip = hit(grips, plane, x, y, e.pointerType === 'touch' ? 22 : 12);
   if (grip) {
@@ -328,6 +353,8 @@ over.addEventListener('pointerdown', (e) => {
 
 over.addEventListener('pointermove', (e) => {
   const [x, y] = pointer(e), z = plane.at(x, y);
+  if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [x, y]);
+  if (pinch) { if (fingers.size === 2) movePinch(); return; }
   readout(z);
   if (!drag) {
     over.style.cursor = state.tool !== 'move' ? 'crosshair' : hit(grips, plane, x, y, 12) ? 'grab' : 'default';
@@ -357,14 +384,19 @@ function finishDrag(cancelled) {
   if (done.kind === 'pan') save();
   requestDraw();
 }
-over.addEventListener('pointerup', () => finishDrag(false));
-over.addEventListener('pointercancel', () => finishDrag(true));
+const lift = (cancelled) => (e) => {
+  fingers.delete(e.pointerId);
+  if (pinch) { if (!fingers.size) { pinch = null; save(); } return; }
+  finishDrag(cancelled);
+};
+over.addEventListener('pointerup', lift(false));
+over.addEventListener('pointercancel', lift(true));
 over.addEventListener('pointerleave', () => { if (!drag) $('readout').textContent = ''; });
 
 over.addEventListener('wheel', (e) => {
   e.preventDefault();
   const [x, y] = pointer(e), z = plane.at(x, y);
-  const size = Math.max(2e-4, Math.min(1e4, state.view.size * Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.0022)));
+  const size = Math.max(MIN_SIZE, Math.min(MAX_SIZE, state.view.size * Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.0022)));
   const k = size / state.view.size;
   state.view = { x: z[0] + (state.view.x - z[0]) * k, y: z[1] + (state.view.y - z[1]) * k, size };
   requestDraw(); save();
@@ -413,12 +445,24 @@ function readout(z) {
 function setTool(tool) {
   state.tool = tool;
   for (const b of document.querySelectorAll('[data-tool]')) { b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', b.dataset.tool === tool); }
+  labelMore();
 }
+// On a phone the buttons over the plane are folded into one, which also names the chosen tool.
+function labelMore() {
+  const chosen = document.querySelector(`[data-tool=${state.tool}]`);
+  $('more').textContent = state.tool === 'move' ? T`Инструменты` : chosen.textContent;
+  $('more').classList.toggle('busy', state.tool !== 'move');
+}
+function toggleTools(open) {
+  document.documentElement.classList.toggle('tools-open', open);
+  $('more').setAttribute('aria-expanded', open);
+}
+$('more').onclick = () => toggleTools(!document.documentElement.classList.contains('tools-open'));
 function setMode(mode) {
   state.mode = mode;
   for (const b of document.querySelectorAll('[data-mode]')) { b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', +b.dataset.mode === mode); }
 }
-for (const b of document.querySelectorAll('[data-tool]')) b.onclick = () => setTool(b.dataset.tool);
+for (const b of document.querySelectorAll('[data-tool]')) b.onclick = () => { setTool(b.dataset.tool); toggleTools(false); };
 for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => { setMode(+b.dataset.mode); requestDraw(); save(); };
 function setField(on) {
   state.field = on;
@@ -454,13 +498,20 @@ $('play').onclick = () => {
   };
   playing = requestAnimationFrame(tick);
 };
+// On a phone formulas and the second plane share one place, and tabs switch between them.
+function showRows(on) {
+  document.documentElement.classList.toggle('formulas', on);
+  $('rows-tab').setAttribute('role', 'radio');
+  $('rows-tab').setAttribute('aria-checked', on);
+}
+$('rows-tab').onclick = () => { showRows(true); requestDraw(); };
 function setPanel(panel) {
   $('trace').classList.toggle('ball', panel === 'sphere' || panel === 'relief');
   state.panel = panel;
   traceFit.scale = 0;
   for (const b of document.querySelectorAll('[data-panel]')) { b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', b.dataset.panel === panel); }
 }
-for (const b of document.querySelectorAll('[data-panel]')) b.onclick = () => { setPanel(b.dataset.panel); requestDraw(); save(); };
+for (const b of document.querySelectorAll('[data-panel]')) b.onclick = () => { setPanel(b.dataset.panel); showRows(false); requestDraw(); save(); };
 $('s').oninput = () => { stop(); state.s = +$('s').value; requestDraw(); };
 $('steps').onchange = () => { state.steps = +$('steps').value; requestDraw(); };
 
@@ -498,6 +549,7 @@ function load({ rows, x = 0, y = 0, size = 2.5, mode = 1, plot, trace: t, hint =
   traceFit.scale = 0;
   state.steps = [4, 8, 16, 32, 64].includes(steps) ? steps : 0; $('steps').value = state.steps;
   setPanel(PANELS.includes(panel) ? panel : 'sum');
+  showRows(state.panel === 'sum');
   setField(field === true);
   flow.reset();
   Object.assign(turn, { yaw: -0.5, tilt: 0.35 });
@@ -555,6 +607,7 @@ function useLang(lang) {
   translatePage(document.body);
   document.title = T`Контур: комплексный калькулятор`;
   rowNodes.clear();
+  labelMore();
   if (!scene) return;
   $('hint').textContent = tr(state.hint);
   stop(); renderRows(); recompute();

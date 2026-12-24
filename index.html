@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>Контур: комплексный калькулятор</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='11' fill='none' stroke='%23c2410c' stroke-width='4'/><circle cx='16' cy='16' r='3'/></svg>">
 <link rel="stylesheet" href="vendor/cmu/cmu.css">
@@ -45,6 +45,7 @@
   <canvas id="gl"></canvas>
   <canvas id="flow"></canvas>
   <canvas id="over"></canvas>
+  <button id="more" aria-expanded="false">Инструменты</button>
   <div class="tools" role="radiogroup" aria-label="Инструмент">
     <button data-tool="move">Двигать</button>
     <button data-tool="circle">Окружность</button>
@@ -63,7 +64,7 @@
 
 <section class="trace">
   <div class="panels" role="radiogroup" aria-label="Что показывать">
-    <button data-panel="sum">Интеграл</button><button data-panel="image" title="Куда функция увела контуры">Образ</button><button data-panel="sphere">Сфера</button><button data-panel="relief" title="Высота равна |f|">Рельеф</button>
+    <button id="rows-tab">Формулы</button><button data-panel="sum">Интеграл</button><button data-panel="image" title="Куда функция увела контуры">Образ</button><button data-panel="sphere">Сфера</button><button data-panel="relief" title="Высота равна |f|">Рельеф</button>
   </div>
   <h2 id="trace-title" data-raw></h2>
   <div class="trace-canvas"><canvas id="trace"></canvas><p id="trace-empty" data-raw></p></div>

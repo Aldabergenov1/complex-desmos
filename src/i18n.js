@@ -66,6 +66,8 @@ export const EN = {
   'Скопировать ссылку на эту сцену': 'Copy a link to this scene',
   'Тёмная или светлая тема': 'Dark or light theme',
   '+ строка': '+ line',
+  'Инструменты': 'Tools',
+  'Формулы': 'Formulas',
   'Что можно писать': 'What you can type',
   'функция, рисуется портретом': 'a function, drawn as a portrait',
   'слайдер': 'a slider',
