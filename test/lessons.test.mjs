@@ -73,7 +73,7 @@ test('calculator tasks are solvable', () => {
     curvature: ['q = 1'], continuation: ['c = 1-i'], maximum: ['p = exp(πi/4)'],
     'clever-contours': ['u = π/2'], 'series-sums': ['γ = circle(1.5, 0.8)'], coefficients: ['r = 5'],
     antiderivative: ['b = 0+1i'], multipoles: ['k = -2'], index: ['γ = circle(0, 2)'],
-    'vector-field': ['γ = circle(-1, 0.5)'], flows: ['k = 2'], 'real-integrals': ['f(z) = 1/(z^2+4z+5)'],
+    'vector-field': ['γ = circle(-1, 0.5)'], flows: ['k = 2'], harmonic: ['k = -3'], 'sphere-geometry': ['b = exp(πi/3)'], rotations: ['p = (1+i)/(1+sqrt(3))'], 'hyperbolic-plane': ['c = 1.5'], 'hyperbolic-motions': ['R = sqrt(2-sqrt(3))'], images: ['k = 2.2sin(0.3)'], dirichlet: ['a = i(1+sqrt(2))'], 'riemann-map': ['p = (2.32-sqrt(1.3824))/2'], 'real-integrals': ['f(z) = 1/(z^2+4z+5)'],
   };
   for (const lesson of ru) {
     const tasks = lesson.scenes.filter((s) => s.checks);
@@ -147,6 +147,16 @@ test('claims made in the experiments', () => {
   zero('q = (1+sqrt(5))/2', '(q^10-(-1/q)^10)/sqrt(5) - 55');
   close(last('a = 1', 'sums(exp(i n a)/n, 1, 500)').contour.end, last('-ln(1-exp(i))').value, 'logarithm', 4e-3);
   zero('γ = circle(i, 0.5)', '-2∮_γ π cos(πz)/(sin(πz)(z^2+1)) dz/(2πi) - π cosh(π)/sinh(π)');
+  // Great circle contains antipodes; composition of rotations; hyperbolic distance is the length of the arc; square with angle π/3
+  zero('a = 1+0.5i', 'b = -0.3+0.8i', 'c = -i((|a|^2-1)b - (|b|^2-1)a)/(2im(conj(a) b))', '|b-c|-|a-c| + ||-1/conj(b)-c|-|a-c||');
+  zero('X(z) = (z+i)/(i z+1)', 'Y(z) = (z-1)/(z+1)', 'C(z) = Y(X(z))', 'p = (1+i)/(1+sqrt(3))', 'C(p)-p');
+  zero('γ = segment(π/4, 3π/4)', '∮_γ 1/sin(z) dz - 2ln(1+sqrt(2))');
+  zero('p = (2.32-sqrt(1.3824))/2', '|(p-0.2)/(1-0.2p)| - |(0.8-p)/(1-0.8p)|');
+  // Images: no flow through a wall or a cylinder; Schwarz's chord rule; Green's function is symmetric
+  zero('p = 0.7+i', 'f(z) = 1/(z-p)+1/(z-conj(p))', 'im(f(1.3))');
+  zero('p = 2+i', 'f(z) = 1/(z-p)+1/(z-1/conj(p))-1/z', 're(f(exp(i))exp(i))');
+  zero('a = 0.3+0.4i', 'M(z) = (a-z)/(1-conj(a) z)', 'im((M(exp(i))-a)/(exp(i)-a))');
+  zero('p = 0.5', 'q = -0.3+0.4i', '|(q-p)/(1-conj(p) q)| - |(p-q)/(1-conj(q) p)|');
   // Spiral: the hundredth derivative of e^x sin x is -2^50 e^x sin x
   zero('(1+i)^100/2^50 + 1');
   // Cosine: the image of a horizontal line lies on an ellipse with semi-axes cosh and sinh
