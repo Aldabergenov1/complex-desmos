@@ -8,6 +8,8 @@ import { checkAnswer, checkScene } from '../src/answers.js';
 import { imageOf } from '../src/draw.js';
 import { EN } from '../src/i18n.js';
 import { find, placeOf } from '../site/search.js';
+import { createProgress } from '../site/progress.js';
+import { layout } from '../site/spiral.js';
 import { EXAMPLES } from '../src/examples.js';
 
 const { ru, en } = readCourse();
@@ -236,4 +238,45 @@ test('formulas are sent to the browser as TeX: ready-made ones weigh 18 MB, and 
   const pages = [...ru, ...en].map((l) => l.html);
   assert.ok(pages.every((html) => html.includes('class="tex"') && !html.includes('class="katex"')));
   assert.ok(pages.join('').length < 3e6);
+});
+
+const memory = (data = {}) => ({
+  get: (key, fallback) => data[key] ?? fallback, set: (key, value) => { data[key] = String(value); },
+  json: (key, fallback) => { try { return JSON.parse(data[key]) ?? fallback; } catch { return fallback; } },
+});
+
+test('progress: where to continue, a link to another device', () => {
+  const p = createProgress(memory(), ru);
+  assert.deepEqual([p.empty, p.next()], [true, { id: 'numbers', kind: 'start' }]);
+  p.visit('cauchy-theorem');
+  assert.deepEqual(p.next(), { id: 'cauchy-theorem', kind: 'resume' }); // the lesson left, although the first one is not finished
+  for (let n = 0; n < ru.find((l) => l.id === 'cauchy-theorem').tasks; n++) p.solve('cauchy-theorem', n);
+  p.solve('euler', 1); p.setPlace('euler', 7);
+  assert.deepEqual([p.isDone('cauchy-theorem'), p.isDone('euler'), p.place('euler'), p.next().id], [true, false, 7, 'cauchy-formula']);
+
+  const other = createProgress(memory(), ru);
+  other.solve('roots', 0); other.mark('roots', true);
+  const gift = other.read(p.code());
+  assert.deepEqual([gift.lessons, gift.tasks], [1, p.solvedIn('cauchy-theorem').size + 1]);
+  assert.equal(other.isDone('cauchy-theorem'), false); // nothing changes before the consent
+  gift.apply();
+  assert.deepEqual([other.isDone('cauchy-theorem'), other.isDone('roots'), [...other.solvedIn('euler')], other.last], [true, true, [1], 'cauchy-theorem']);
+  assert.deepEqual((({ lessons, tasks }) => [lessons, tasks])(other.read(p.code())), [0, 0]);
+  const code = (v) => Buffer.from(JSON.stringify(v)).toString('base64url');
+  for (const bad of ['', '%%%', 'abc', code(5), code({ d: 1 })]) assert.equal(other.read(bad), null, bad);
+  assert.deepEqual((({ lessons, tasks }) => [lessons, tasks])(other.read(code({ d: ['nope', '<b>'], s: { euler: 1 << 30, nope: 1, roots: 'x' }, l: 'nope' }))), [0, 0]);
+  for (const l of ru) p.mark(l.id, true);
+  assert.equal(p.next().kind, 'repeat');
+  assert.equal(createProgress(memory({ 'contour-done': '7', 'contour-solved': '[1]', 'contour-places': 'x' }), ru).empty, true);
+});
+
+test('spiral: lessons do not touch each other for any length of the course', () => {
+  for (const n of [1, 2, 20, 56, 90]) {
+    const { points, size } = layout(n);
+    assert.equal(points.length, n);
+    points.forEach((p, i) => {
+      assert.ok(Math.hypot(...p) + 1.15 * size < 260);
+      points.slice(0, i).forEach((q) => assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) > 2.2 * size, `${n} lessons`));
+    });
+  }
 });

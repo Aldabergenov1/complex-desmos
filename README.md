@@ -24,7 +24,8 @@ This creates two files. Both open with a double click and work offline in any br
 - `contour.html`: the calculator alone.
 
 Everything is available in English and Russian, in light and dark themes. The course opens in Russian the first time:
-press **EN** in the top right corner. Your choice and progress are stored in the browser.
+press **EN** in the top right corner. Your choice and progress are stored in the browser; a link on the
+roadmap carries the progress to another device.
 
 The magnifier opens a search over the lessons, an index of terms and a cheat sheet, all made automatically from the `def` blocks.
 

@@ -1,10 +1,13 @@
-// Pages: #  roadmap,  #lesson/<id>  or  #lesson/<id>/<block>  lesson,  #calc  or  #calc/<scene>  calculator,  #index  search and cheat sheet.
+// Pages: #  roadmap,  #lesson/<id>  or  #lesson/<id>/<block>  lesson,  #calc  or  #calc/<scene>  calculator,  #index  search and cheat sheet,
+// #progress/<code>  marks from another device.
 // The build puts next to this script: LESSONS: { ru: [{ id, title, stage, short, tasks, terms }], en: […] }, the lesson texts
 // in <script type="text/html">, and katex.
 
 import { TEXT } from './text.js';
 import { createSheet } from './sheet.js';
 import { createGuide } from './guide.js';
+import { createProgress } from './progress.js';
+import { drawSpiral } from './spiral.js';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -23,9 +26,7 @@ let theme = store.get('contour-theme', null) || (matchMedia('(prefers-color-sche
 const t = () => TEXT[lang];
 const lessons = () => LESSONS[lang];
 
-const marked = new Set(store.json('contour-done', []));   // marked by hand or fully solved
-const solved = store.json('contour-solved', {});          // lesson id -> numbers of solved problems
-let lastLesson = store.get('contour-last', '');
+const progress = createProgress(store, LESSONS.ru);
 
 // ---------- calculator: one for the whole site, only its scene and place change ----------
 
@@ -81,56 +82,66 @@ $('text').addEventListener('focusin', (e) => { if (e.target.matches('input') && 
 
 // ---------- roadmap ----------
 
-const at = (k, r) => { const a = (2 * Math.PI * k) / lessons().length; return [r * Math.cos(a), -r * Math.sin(a)]; };
-
-function drawRing() {
-  const list = lessons(), total = list.length, R = 200, r = Math.min(17, (0.94 * Math.PI * R) / total);
-  const light = theme === 'dark' ? '0.62 0.115' : '0.74 0.125';
-  const stops = Array.from({ length: 25 }, (_, k) => `oklch(${light} ${28.6 - k * 15}) ${k * 15}deg`);
-  const rings = [100, 50, 25, 12.5, 6.25].map((p) => `rgb(20 28 40 / .0) ${p / 2}%, rgb(20 28 40 / .2) ${p}%`).reverse();
-  let reached = 0;
-  while (reached < total && marked.has(list[reached].id)) reached++;
-  const [ex, ey] = at(reached, R), [ax, ay] = at(0.5, R);
-  const arc = reached === 0 ? '' : reached === total ? `<circle r="${R}" class="path"/>`
-    : `<path d="M ${R} 0 A ${R} ${R} 0 ${reached / total > 0.5 ? 1 : 0} 0 ${ex} ${ey}" class="path"/>`;
-  $('ring').innerHTML = `<div class="disc" style="background: radial-gradient(circle closest-side, ${rings.join(', ')}), conic-gradient(from 90deg, ${stops.join(', ')})"></div>
-    <svg viewBox="-260 -260 520 520" role="group" aria-label="${t().ring}">
-      <circle r="${R}" fill="none" stroke="rgb(16 23 34 / .7)" stroke-width="8"/><circle r="${R}" fill="none" stroke="#fff" stroke-width="4"/>${arc}
-      <path d="M -9 7 L 0 -11 L 9 7 Z" fill="#fff" stroke="#1b2330" stroke-width="1.5" transform="translate(${ax} ${ay}) rotate(${-180 / total})"/>
-      <circle r="112" class="hub"/><text class="center" id="center"></text>
-      ${list.map((l, k) => { const [x, y] = at(k, R); return `<a class="node${marked.has(l.id) ? ' done' : ''}" href="#lesson/${l.id}" data-k="${k}" aria-label="${t().lesson(k + 1)}: ${l.title}" transform="translate(${x} ${y})"><circle r="${r}"/><text style="font-size: ${1.05 * r}px">${k + 1}</text></a>`; }).join('')}
-    </svg>`;
-  const say = (text) => {
-    const lines = [''];
-    for (const w of text.split(' ')) if (lines.at(-1) && (lines.at(-1) + ' ' + w).length > 15) lines.push(w); else lines[lines.length - 1] = `${lines.at(-1)} ${w}`.trim();
-    $('center').replaceChildren(...lines.map((line, k) => {
-      const span = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
-      span.setAttribute('x', 0); span.setAttribute('y', 8 + 30 * (k - (lines.length - 1) / 2)); span.textContent = line;
-      return span;
-    }));
-  };
-  const rest = t().passed(marked.size, total);
+function drawMap() {
+  const list = lessons(), here = progress.last;
+  $('ring').innerHTML = drawSpiral({ lessons: list, isDone: progress.isDone, here, dark: theme === 'dark', t: t() });
+  const say = (l) => { $('ring-title').textContent = l ? `${l === rest ? `${t().stopped} ` : ''}${list.indexOf(l) + 1}. ${l.title}` : '\u00a0'; };
+  const rest = list.find((l) => l.id === here);
   say(rest);
   for (const n of $('ring').querySelectorAll('.node')) {
-    n.onpointerenter = n.onfocus = () => say(list[n.dataset.k].title);
+    n.onpointerenter = n.onfocus = () => say(list[n.dataset.k]);
     n.onpointerleave = n.onblur = () => say(rest);
   }
 }
 
 function showMap() {
   const list = lessons();
-  drawRing();
-  $('stages').replaceChildren(...[...new Set(list.map((l) => l.stage))].flatMap((stage) => [
-    el('h2', { textContent: stage }),
-    el('ol', {}, ...list.flatMap((l, k) => (l.stage !== stage ? [] : [el('li', {},
-      el('a', { href: `#lesson/${l.id}`, className: marked.has(l.id) ? 'done' : '' },
-        el('span', { className: 'n', textContent: k + 1 }),
-        el('span', {}, el('b', { textContent: l.title }), marked.has(l.id) ? ` (${t().done})` : '', el('small', { textContent: l.short })),
-      ))]))),
-  ]));
-  const next = list.find((l) => !marked.has(l.id)) || list[0];
-  $('go').href = `#lesson/${next.id}`;
-  $('go').textContent = `${marked.size === 0 ? t().start : marked.size === list.length ? t().repeat : t().resume}: ${next.title}`;
+  drawMap();
+  $('stages').replaceChildren(...[...new Set(list.map((l) => l.stage))].flatMap((stage) => {
+    const mine = list.filter((l) => l.stage === stage), n = mine.filter((l) => progress.isDone(l.id)).length;
+    return [
+      el('h2', {}, stage, n ? el('span', { className: 'part', textContent: t().part(n, mine.length) }) : ''),
+      el('ol', {}, ...mine.map((l) => el('li', {},
+        el('a', { href: `#lesson/${l.id}`, className: progress.isDone(l.id) ? 'done' : '' },
+          el('span', { className: 'n', textContent: list.indexOf(l) + 1 }),
+          el('span', {}, el('b', { textContent: l.title }), progress.isDone(l.id) ? el('i', { className: 'tick', title: t().done, textContent: ' ✓' }) : '', el('small', { textContent: l.short })),
+        )))),
+    ];
+  }));
+  const { id, kind } = progress.next(), k = list.findIndex((l) => l.id === id);
+  $('go').href = `#lesson/${id}`;
+  $('go').textContent = kind === 'start' ? `${t().start}: ${list[k].title}` : `${t()[kind]}: ${k + 1}. ${list[k].title}`;
+  if (!offer) showMove();
+}
+
+// ---------- progress in a link ----------
+
+let offer = null; // progress from a link that waits for an answer
+
+function showMove() {
+  $('move').replaceChildren(...(progress.empty ? [] : [button(t().move, 'plain', async () => {
+    const url = `${location.href.split('#')[0]}#progress/${progress.code()}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      $('move').replaceChildren(el('p', { textContent: t().moved }));
+    } catch {
+      const field = el('input', { type: 'text', readOnly: true, value: url, onfocus: () => field.select() });
+      field.setAttribute('aria-label', t().moveBy);
+      $('move').replaceChildren(el('p', { textContent: t().moveBy }), field);
+    }
+  })]));
+}
+
+/** The link #progress/<code> was opened: say what is in it and add it only if asked. */
+function takeProgress(code) {
+  history.replaceState(null, '', '#');
+  offer = progress.read(code);
+  const say = (text) => { offer = null; showMap(); $('move').prepend(el('p', { textContent: text })); };
+  if (!offer) { say(t().broken); return; }
+  if (!offer.lessons && !offer.tasks) { say(t().nothingNew); return; }
+  $('move').replaceChildren(el('p', { textContent: t().bring(offer.lessons, offer.tasks) }), el('div', { className: 'actions' },
+    button(t().add, 'main', () => { offer.apply(); showLessonTab(); say(t().added); }),
+    button(t().skip, 'plain', () => { offer = null; showMap(); })));
 }
 
 // ---------- problems ----------
@@ -235,31 +246,46 @@ window.addEventListener('keydown', (e) => {
 
 // ---------- lesson ----------
 
-/** block: number of the block to stop at, when the reader comes from the search. */
-function openLesson(id, block) {
+let reading = null; // { id, blocks } of the open lesson
+
+// The place in a lesson is the number of the block under the header: unlike pixels, it survives another screen and font.
+let placeTimer = 0;
+function notePlace() {
+  clearTimeout(placeTimer);
+  if (!reading || document.body.dataset.page !== 'lesson') return;
+  const n = reading.blocks.findIndex((b) => b.getBoundingClientRect().bottom > 70);
+  progress.setPlace(reading.id, Math.max(0, n)); // below the last block the lesson is read: next time from the beginning
+}
+window.addEventListener('scroll', () => { clearTimeout(placeTimer); placeTimer = setTimeout(notePlace, 150); }, { passive: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden) notePlace(); });
+
+/**
+ * block: number of the block to stop at, when the reader comes from the search. Without it the lesson opens where it was left,
+ * unless sameSpot: the caller keeps the scroll itself. Returns the block to scroll to, if any.
+ */
+function openLesson(id, block, sameSpot) {
   const list = lessons(), k = list.findIndex((l) => l.id === id), lesson = list[k];
   const article = typeset(el('article', { innerHTML: lessonSource(id) }));
-  const target = article.children[block]; // before anything is added to the article
+  const blocks = [...article.children]; // before anything is added to the article
+  const left = block === undefined && !sameSpot ? blocks[progress.place(id)] : null;
+  const target = blocks[block] || (left === blocks[0] ? null : left);
+  if (left && target) target.before(el('p', { className: 'left' }, t().stopped, ' ', button(t().toStart, 'plain', () => window.scrollTo({ top: 0 }))));
   const count = el('p', { className: 'count' });
-  const mark = button('', 'mark-done', () => { if (marked.has(id)) marked.delete(id); else marked.add(id); progress(); });
+  const mark = button('', 'mark-done', () => { progress.mark(id, !progress.isDone(id)); refresh(); });
 
-  const mine = () => new Set(solved[id] || []);
-  function progress() {
-    const done = mine();
+  function refresh() {
+    const done = progress.solvedIn(id);
     count.textContent = t().tasks(done.size, lesson.tasks);
-    mark.textContent = marked.has(id) ? t().unmark : t().mark;
+    mark.textContent = progress.isDone(id) ? t().unmark : t().mark;
     for (const node of article.querySelectorAll('.task')) node.classList.toggle('solved', done.has(+node.dataset.task));
-    store.set('contour-done', JSON.stringify([...marked]));
   }
 
   for (const node of article.querySelectorAll('.task')) {
     const n = +node.dataset.task;
     node.prepend(el('p', { className: 'label' }, t().task(n + 1), el('span', { className: 'badge', textContent: t().solved })));
     setup[node.dataset.kind](node, () => {
-      solved[id] = [...mine().add(n)];
-      store.set('contour-solved', JSON.stringify(solved));
-      if (solved[id].length === lesson.tasks) marked.add(id);
-      progress();
+      progress.solve(id, n);
+      refresh();
     });
   }
   for (const node of article.querySelectorAll('.guess')) {
@@ -282,10 +308,12 @@ function openLesson(id, block) {
   end.append(mark, list[k + 1] ? link(list[k + 1], t().next(list[k + 1].title), 'next') : link(null, t().toMap, 'next'));
   if (lesson.book) article.append(el('p', { className: 'book', textContent: t().book(lesson.book) }));
   article.append(end);
-  progress();
+  refresh();
   $('text').replaceChildren(article);
   sheet.fold();
-  showScene(target?.dataset.scene ? target : article.querySelector('[data-scene]'));
+  reading = { id, blocks };
+  // The scene the text talks about: the last one before the target.
+  showScene(blocks.slice(0, blocks.indexOf(target) + 1).findLast((b) => b.dataset.scene) || article.querySelector('[data-scene]'));
   return target;
 }
 
@@ -316,8 +344,23 @@ $('theme').onclick = () => {
   theme = theme === 'dark' ? 'light' : 'dark';
   store.set('contour-theme', theme);
   applySettings();
-  if (document.body.dataset.page === 'map') drawRing();
+  if (document.body.dataset.page === 'map') drawMap();
 };
+
+/** Scrolls to the node, and once more when the fonts have come and moved the text, unless the reader is already scrolling. */
+function stopAt(node) {
+  const go = () => node.scrollIntoView({ block: 'start', behavior: 'instant' }), touched = new AbortController();
+  go();
+  for (const kind of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.addEventListener(kind, () => touched.abort(), { once: true, passive: true, signal: touched.signal });
+  document.fonts.ready.then(() => { if (!touched.signal.aborted && node.isConnected) go(); touched.abort(); });
+}
+
+/** The tab in the header leads to the lesson opened last. */
+function showLessonTab() {
+  const n = Math.max(0, lessons().findIndex((l) => l.id === progress.last));
+  $('tab-lesson').href = `#lesson/${lessons()[n].id}`;
+  $('tab-lesson').textContent = t().lesson(n + 1);
+}
 
 async function route(sameSpot) {
   const [page, ...tail] = location.hash.slice(1).split('/'), arg = tail.join('/');
@@ -325,23 +368,22 @@ async function route(sameSpot) {
   const name = known ? 'lesson' : ['calc', 'index'].includes(page) ? page : 'map';
   document.body.dataset.page = name;
   sleepOrWake();
-  if (known) { lastLesson = id; store.set('contour-last', id); }
-  const n = Math.max(0, lessons().findIndex((l) => l.id === lastLesson));
-  $('tab-lesson').href = `#lesson/${lessons()[n].id}`;
-  $('tab-lesson').textContent = t().lesson(n + 1);
+  if (known) progress.visit(id);
+  showLessonTab();
   for (const a of document.querySelectorAll('[data-tab]')) if (a.dataset.tab === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   if (name === 'index') $('find').setAttribute('aria-current', 'page'); else $('find').removeAttribute('aria-current');
-  document.title = name === 'index' ? `${t().guide}: ${t().brand}` : known ? `${lessons()[n].title}: ${t().brand}` : name === 'calc' ? `${t().calc}: ${t().brand}` : t().site;
+  document.title = name === 'index' ? `${t().guide}: ${t().brand}` : known ? `${lessons().find((l) => l.id === id).title}: ${t().brand}` : name === 'calc' ? `${t().calc}: ${t().brand}` : t().site;
   // When the language changes, stay at the same fraction of the page.
   const spot = sameSpot === true ? window.scrollY / Math.max(1, document.documentElement.scrollHeight) : 0;
-  if (name === 'map') showMap();
+  if (name === 'map') { showMap(); if (page === 'progress') takeProgress(arg); }
   else if (name === 'index') showGuide();
   else if (known) {
-    const target = openLesson(id, sameSpot === true ? undefined : tail[1]);
+    const target = openLesson(id, sameSpot === true ? undefined : tail[1], sameSpot === true);
     if (target) {
       if (target.tagName === 'DETAILS') target.open = true;
-      target.classList.add('target');
-      target.scrollIntoView({ block: 'start', behavior: 'instant' });
+      if (tail[1]) target.classList.add('target');
+      const note = target.previousElementSibling;
+      stopAt(note?.className === 'left' ? note : target);
       return;
     }
   }
