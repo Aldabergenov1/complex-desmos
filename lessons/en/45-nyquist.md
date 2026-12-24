@@ -155,7 +155,3 @@ $\dfrac\pi2+T=\pi$. The equation $y'(t)=-y(t-T)$ stops decaying at exactly this 
 ::: do Bring it to a whistle
 The plant is different now: $\dfrac k{(s+1)^2(s+2)}$. The point $u$ is where the plot crosses the negative half-axis. Find the gain at which the system starts to whistle.
 :::
-
-## What next
-
-These four lessons went beyond Needham's book. You can continue toward discrete systems, where the $z$-transform replaces the Laplace transform and the unit circle replaces the imaginary axis. In pure mathematics Riemann surfaces, elliptic functions and the zeta function come next, and the last one begins where lesson {{continuation}} ended.

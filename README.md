@@ -4,7 +4,7 @@
 
 A Desmos-like calculator for complex functions: type `f(z) = 1/z`, draw a contour, and see the integral
 together with the broken line it is added up from. It comes with a course in complex analysis:
-45 lessons with live scenes and problems.
+49 lessons with live scenes and problems.
 
 ![A lesson about the sector contour: text on the left, a phase portrait with the contour and the broken line of the integral on the right](docs/lesson-en.jpg)
 
@@ -20,14 +20,14 @@ npm run build
 
 This creates two files. Both open with a double click and work offline in any browser with WebGL2.
 
-- `course.html`: the course site with a roadmap, 45 lessons and a calculator tab.
+- `course.html`: the course site with a roadmap, 49 lessons and a calculator tab.
 - `contour.html`: the calculator alone.
 
 Everything is available in English and Russian, in light and dark themes. The course opens in Russian the first time:
 press **EN** in the top right corner. Your choice and progress are stored in the browser.
 
 The order of topics and many explanations follow T. Needham, *Visual Complex Analysis*, 25th Anniversary Edition,
-Oxford University Press, 2023. Lessons based on the book end with the matching section numbers. The last section, on the Laplace transform and control, goes beyond it.
+Oxford University Press, 2023. Lessons based on the book end with the matching section numbers. The last two sections, on the Laplace transform with control and on the gamma and zeta functions, go beyond it.
 
 ## Syntax
 
@@ -80,7 +80,7 @@ Every push to `main` runs the tests and publishes the site to GitHub Pages (`.gi
 
 ## Adding a lesson
 
-Create `lessons/ru/46-name.md` and a file with the same name in `lessons/en/`, then rebuild. The header has `title`,
+Create `lessons/ru/50-name.md` and a file with the same name in `lessons/en/`, then rebuild. The header has `title`,
 `stage` and `short`, followed by markdown with formulas in `$…$` and blocks `::: kind Title`. All kinds are described
 at the top of `site/markdown.mjs`: `def`, `example`, `more`, `guess`, `try`, and the problems `input`, `quiz`, `do`.
 

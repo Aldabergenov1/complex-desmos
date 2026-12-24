@@ -90,8 +90,31 @@ export function gamma(z) {
   return mul([Math.sqrt(2 * Math.PI), 0], mul(e, x));
 }
 
+// Ratios B_2k / (2k)! of the Euler-Maclaurin formula.
+const BERNOULLI = [1 / 12, -1 / 720, 1 / 30240, -1 / 1209600, 1 / 47900160, -691 / 1307674368000, 1 / 74724249600, -3617 / 10670622842880000];
+
+/** Riemann zeta: Euler-Maclaurin for Re s >= 0, the functional equation on the left. */
+export function zeta(s) {
+  const power = (base, e) => exp([e[0] * Math.log(base), e[1] * Math.log(base)]);
+  if (s[0] < 0) {
+    const half = sin([Math.PI * s[0] / 2, Math.PI * s[1] / 2]), t = [1 - s[0], -s[1]];
+    return mul(mul(power(2, s), power(Math.PI, [s[0] - 1, s[1]])), mul(half, mul(gamma(t), zeta(t))));
+  }
+  const n = Math.min(2000, 12 + Math.ceil(modulus(s) / 2)), minus = [-s[0], -s[1]];
+  let sum = [0, 0];
+  for (let k = 1; k < n; k++) sum = add(sum, power(k, minus));
+  const last = power(n, minus);
+  sum = add(sum, add(div([last[0] * n, last[1] * n], [s[0] - 1, s[1]]), [last[0] / 2, last[1] / 2]));
+  let term = mul(last, [s[0] / n, s[1] / n]);
+  BERNOULLI.forEach((b, k) => {
+    sum = add(sum, [b * term[0], b * term[1]]);
+    term = mul(term, mul([(s[0] + 2 * k + 1) / n, s[1] / n], [(s[0] + 2 * k + 2) / n, s[1] / n]));
+  });
+  return sum;
+}
+
 export const FUNCTIONS = {
-  exp, ln, log: ln, sqrt, sin, cos, tan, sinh, cosh, tanh, asin, acos, atan, gamma,
+  exp, ln, log: ln, sqrt, sin, cos, tan, sinh, cosh, tanh, asin, acos, atan, gamma, zeta,
   abs: (z) => [modulus(z), 0],
   arg: (z) => [phase(z), 0],
   re: (z) => [z[0], 0],

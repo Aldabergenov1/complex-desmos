@@ -126,6 +126,15 @@ test('the Riemann sum converges to the integral', () => {
 test('special values', () => {
   near(last('gamma(5)'), 24, 0, 1e-10);
   near(last('gamma(0.5)^2'), PI, 0, 1e-10);
+  near(last('zeta(2)'), PI ** 2 / 6, 0, 1e-12);
+  near(last('zeta(0)'), -0.5, 0, 1e-12);
+  near(last('zeta(-1)'), -1 / 12, 0, 1e-12);
+  near(last('zeta(-4)'), 0, 0, 1e-12);
+  near(last('zeta(0.5)'), -1.4603545088095868, 0, 1e-11);
+  near(last('zeta(0.5+14.134725141734693i)'), 0, 0, 1e-10);
+  near(last('zeta(0.5+101.31785100573139i)'), 0, 0, 1e-9);
+  near(last('zeta(-0.001+20i) - zeta(0.001+20i)'), 0, 0, 2e-2);
+  near(last('γ = circle(1, 0.5)', '∮_γ zeta(z) dz'), 0, 2 * PI);
   near(last('tan(1+i) - sin(1+i)/cos(1+i)'), 0, 0);
   near(last('sin(asin(2+i))'), 2, 1);
   near(last('tan(atan(0.5+0.2i))'), 0.5, 0.2);

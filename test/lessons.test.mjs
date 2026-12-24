@@ -16,7 +16,7 @@ const scene = (rows) => buildScene(rows.map((r, id) => ({ id, text: text(r) })))
 const close = (v, w, msg, eps = 1e-7) => assert.ok(v && Math.hypot(v[0] - w[0], v[1] - w[1]) < eps, `${msg}: ${v} instead of ${w}`);
 const last = (...rows) => { const it = scene(rows).items.at(-1); assert.equal(it.error, undefined, `${rows}: ${it.error}`); return it; };
 
-const BEYOND = new Set(['laplace', 'inverse-laplace', 'transfer', 'nyquist']); // topics the book does not cover
+const BEYOND = new Set(['laplace', 'inverse-laplace', 'transfer', 'nyquist', 'gamma', 'zeta', 'functional-equation', 'primes']); // topics the book does not cover
 
 ru.forEach((lesson, k) => {
   test(lesson.title, () => {
@@ -24,7 +24,7 @@ ru.forEach((lesson, k) => {
       const built = scene(s.scene.rows);
       for (const it of built.items) {
         assert.equal(it.error, undefined, `${s.title}: ${it.text}: ${it.error}`);
-        if (it.kind === 'func') built.plot(it);
+        if (it.kind === 'func' && it.params.length === 1) built.plot(it);
       }
       if (['image', 'relief'].includes(s.scene.panel)) assert.notEqual(s.scene.plot, -1, `${s.title}: the panel needs a visible portrait`);
       for (const [name, v] of Object.entries(s.expect || {})) close(built.byName.get(name).value, v, `${s.title}, ${name}`);
@@ -76,7 +76,7 @@ test('calculator tasks are solvable', () => {
     curvature: ['q = 1'], continuation: ['c = 1-i'], maximum: ['p = exp(πi/4)'],
     'clever-contours': ['u = π/2'], 'series-sums': ['γ = circle(1.5, 0.8)'], coefficients: ['r = 5'],
     antiderivative: ['b = 0+1i'], multipoles: ['k = -2'], index: ['γ = circle(0, 2)'],
-    'vector-field': ['γ = circle(-1, 0.5)'], flows: ['k = 2'], harmonic: ['k = -3'], laplace: ['p = 0+1i'], 'inverse-laplace': ['p = -1/π+2i'], transfer: ['k = ln(20)/sqrt(π^2+ln(20)^2)'], nyquist: ['k = 18'], 'sphere-geometry': ['b = exp(πi/3)'], rotations: ['p = (1+i)/(1+sqrt(3))'], 'hyperbolic-plane': ['c = 1.5'], 'hyperbolic-motions': ['R = sqrt(2-sqrt(3))'], images: ['k = 2.2sin(0.3)'], dirichlet: ['a = i(1+sqrt(2))'], 'riemann-map': ['p = (2.32-sqrt(1.3824))/2'], 'real-integrals': ['f(z) = 1/(z^2+4z+5)'],
+    'vector-field': ['γ = circle(-1, 0.5)'], flows: ['k = 2'], harmonic: ['k = -3'], gamma: ['x = 1.4616'], zeta: ['s = 1.7286'], 'functional-equation': ['w = 14.1347'], primes: ['T = 27'], laplace: ['p = 0+1i'], 'inverse-laplace': ['p = -1/π+2i'], transfer: ['k = ln(20)/sqrt(π^2+ln(20)^2)'], nyquist: ['k = 18'], 'sphere-geometry': ['b = exp(πi/3)'], rotations: ['p = (1+i)/(1+sqrt(3))'], 'hyperbolic-plane': ['c = 1.5'], 'hyperbolic-motions': ['R = sqrt(2-sqrt(3))'], images: ['k = 2.2sin(0.3)'], dirichlet: ['a = i(1+sqrt(2))'], 'riemann-map': ['p = (2.32-sqrt(1.3824))/2'], 'real-integrals': ['f(z) = 1/(z^2+4z+5)'],
   };
   for (const lesson of ru) {
     const tasks = lesson.scenes.filter((s) => s.checks);
@@ -150,6 +150,11 @@ test('claims made in the experiments', () => {
   zero('q = (1+sqrt(5))/2', '(q^10-(-1/q)^10)/sqrt(5) - 55');
   close(last('a = 1', 'sums(exp(i n a)/n, 1, 500)').contour.end, last('-ln(1-exp(i))').value, 'logarithm', 4e-3);
   zero('γ = circle(i, 0.5)', '-2∮_γ π cos(πz)/(sin(πz)(z^2+1)) dz/(2πi) - π cosh(π)/sinh(π)');
+  // Reflection formulas of gamma and zeta, the explicit formula at x = 12 with ten zeros
+  zero('q = 0.3+0.4i', 'gamma(q) gamma(1-q) - π/sin(π q)');
+  zero('L(z) = π^(-z/2) gamma(z/2) zeta(z)', 'p = 0.3+5i', 'L(p) - L(1-p)');
+  const waves = '14.134725 21.02204 25.010858 30.424876 32.935062 37.586178 40.918719 43.327073 48.005151 49.773832'.split(' ').map((r) => `W(${r}, 12)`).join('+');
+  close(last('W(r, x) = 2re(x^(0.5+i r)/(0.5+i r))', `12 - ln(2π) - 0.5ln(1-1/144) - (${waves})`).value, [10.23, 0], 'explicit formula', 0.3);
   // Unstable poles of a closed loop: Nyquist count on both sides of the critical gain, and with an unstable plant
   for (const [L, turns] of [['4/(z+1)^3', 0], ['12/(z+1)^3', -2], ['0.5/(z-1)', 0], ['2/(z-1)', 1]])
     zero(`f(z) = 1+${L}`, 'γ = polygon(-20i, 20i, 20+20i, 20-20i)', `∮_γ f'/f dz/(2πi) - (${turns})`);

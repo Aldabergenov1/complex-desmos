@@ -114,7 +114,7 @@ vec2 catan(vec2 z) {
   vec2 d = cln(vec2(1.0, 0.0) - iz) - cln(vec2(1.0, 0.0) + iz);
   return 0.5 * vec2(-d.y, d.x);
 }
-vec2 gammaRight(vec2 z) {
+vec2 lanczosSum(vec2 z) {
   vec2 w = z - vec2(1.0, 0.0);
   vec2 x = vec2(1.0, 0.0);
   x += cdiv(vec2(676.5203681, 0.0), w + vec2(1.0, 0.0));
@@ -123,12 +123,41 @@ vec2 gammaRight(vec2 z) {
   x += cdiv(vec2(-176.6150292, 0.0), w + vec2(4.0, 0.0));
   x += cdiv(vec2(12.5073433, 0.0), w + vec2(5.0, 0.0));
   x += cdiv(vec2(-0.1385711, 0.0), w + vec2(6.0, 0.0));
-  vec2 t = w + vec2(7.5, 0.0);
-  return 2.5066282746 * cmul(cexp(cmul(w + vec2(0.5, 0.0), cln(t)) - t), x);
+  return x;
 }
+vec2 lanczosExponent(vec2 z) {
+  vec2 t = z + vec2(6.5, 0.0);
+  return cmul(z - vec2(0.5, 0.0), cln(t)) - t;
+}
+vec2 gammaRight(vec2 z) { return 2.5066282746 * cmul(cexp(lanczosExponent(z)), lanczosSum(z)); }
 vec2 cgamma(vec2 z) {
   if (z.x >= 0.5) return gammaRight(z);
   return cdiv(vec2(PI, 0.0), cmul(csin(PI * z), gammaRight(vec2(1.0, 0.0) - z)));
+}
+vec2 zetaRight(vec2 s) {
+  const float N = 28.0;
+  vec2 sum = vec2(1.0, 0.0);
+  for (float k = 2.0; k < N; k += 1.0) sum += cexp(-s * log(k));
+  vec2 last = cexp(-s * log(N));
+  sum += cdiv(N * last, s - vec2(1.0, 0.0)) + 0.5 * last;
+  vec2 term = cmul(last, s / N);
+  sum += term / 12.0;
+  term = cmul(term, cmul(s + vec2(1.0, 0.0), s + vec2(2.0, 0.0)) / (N * N));
+  sum -= term / 720.0;
+  term = cmul(term, cmul(s + vec2(3.0, 0.0), s + vec2(4.0, 0.0)) / (N * N));
+  sum += term / 30240.0;
+  term = cmul(term, cmul(s + vec2(5.0, 0.0), s + vec2(6.0, 0.0)) / (N * N));
+  return sum - term / 1209600.0;
+}
+vec2 czeta(vec2 s) {
+  if (s.x >= 0.0) return zetaRight(s);
+  vec2 t = vec2(1.0, 0.0) - s;
+  // Gamma and the sine overflow float32 on their own, so all large factors meet in one exponent.
+  vec2 a = 0.5 * PI * s;
+  float y = abs(a.y), e = exp(-2.0 * y);
+  vec2 sine = 0.5 * vec2(sin(a.x) * (1.0 + e), (a.y < 0.0 ? -1.0 : 1.0) * cos(a.x) * (1.0 - e));
+  vec2 scale = cexp(s * log(2.0) - t * log(PI) + lanczosExponent(t) + vec2(y, 0.0));
+  return 2.5066282746 * cmul(cmul(scale, sine), cmul(lanczosSum(t), zetaRight(t)));
 }
 vec2 cabs(vec2 z) { return vec2(cmod(z), 0.0); }
 vec2 carg(vec2 z) { return vec2(carg1(z), 0.0); }
