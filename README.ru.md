@@ -1,15 +1,15 @@
 # Контур
 
-[English](README.md)
+**[Открыть курс](https://aldabergenov1.github.io/complex-desmos/)** · [только калькулятор](https://aldabergenov1.github.io/complex-desmos/contour.html) · [English](README.md)
 
 Комплексный калькулятор в духе Desmos: пишешь `f(z) = 1/z`, рисуешь контур, видишь интеграл
 и ломаную, из которой он складывается. К калькулятору приложен курс ТФКП из 33 уроков со сценами и задачами.
 
 ![Урок о секторе: слева текст, справа фазовый портрет с контуром и ломаная интеграла](docs/lesson.jpg)
 
-## Запуск
+## Локальная сборка
 
-Нужен Node.js, пакеты ставить не надо.
+Чтобы получить файлы для работы без интернета, нужен Node.js, пакеты ставить не надо.
 
 ```
 git clone https://github.com/Aldabergenov1/complex-desmos.git
@@ -55,6 +55,8 @@ npm run build    # собрать contour.html и course.html
 
 Исходники — это ES-модули, поэтому `index.html` открывается только через сервер
 (`python -m http.server`). Зависимостей нет.
+
+Каждый пуш в `main` прогоняет тесты и публикует сайт на GitHub Pages (`.github/workflows/pages.yml`).
 
 | Файл | За что отвечает |
 |---|---|

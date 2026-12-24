@@ -1,6 +1,6 @@
 # Contour
 
-[Русская версия](README.ru.md)
+**[Open the course](https://aldabergenov1.github.io/complex-desmos/)** · [calculator only](https://aldabergenov1.github.io/complex-desmos/contour.html) · [Русская версия](README.ru.md)
 
 A Desmos-like calculator for complex functions: type `f(z) = 1/z`, draw a contour, and see the integral
 together with the broken line it is added up from. It comes with a course in complex analysis:
@@ -8,9 +8,9 @@ together with the broken line it is added up from. It comes with a course in com
 
 ![A lesson about the sector contour: text on the left, a phase portrait with the contour and the broken line of the integral on the right](docs/lesson-en.jpg)
 
-## Getting started
+## Building locally
 
-You need Node.js. There are no packages to install.
+To get offline copies you need Node.js. There are no packages to install.
 
 ```
 git clone https://github.com/Aldabergenov1/complex-desmos.git
@@ -75,6 +75,8 @@ The sources are ES modules, so `index.html` opens only through a server (`python
 
 Interface strings in the code are in Russian because they serve as dictionary keys: `src/i18n.js` maps them to English,
 and a test checks that none is missing.
+
+Every push to `main` runs the tests and publishes the site to GitHub Pages (`.github/workflows/pages.yml`).
 
 ## Adding a lesson
 
