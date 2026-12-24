@@ -1,0 +1,9 @@
+# сборка: npm run build
+course.html
+contour.html
+
+node_modules/
+.claude/
+*.log
+.DS_Store
+Thumbs.db

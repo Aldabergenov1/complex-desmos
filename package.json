@@ -1,0 +1,9 @@
+{
+  "name": "complex-desmos",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/math.test.mjs test/lessons.test.mjs",
+    "build": "node build.mjs"
+  }
+}

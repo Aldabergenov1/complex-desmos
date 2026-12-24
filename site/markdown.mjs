@@ -1,0 +1,150 @@
+// Урок (.md) -> HTML. Формулы рендерит KaTeX при сборке, в браузере скриптов для них нет.
+//
+// Блоки начинаются с "::: вид Заголовок" и кончаются строкой ":::".
+//   def      врезка с определением или теоремой
+//   example  разобранный пример
+//   more     свёрнутые подробности
+//   guess    «сначала угадай»: вопрос, строка ---, ответ (открывается кнопкой)
+//   try      опыт; первая строка "scene: {…}" грузится в калькулятор
+//   do       задание в калькуляторе: scene, затем "check: I = 4πi; J = 0" и, если надо, "keep: f(z) = 1/z"
+//   quiz     варианты "- [x] ответ :: пояснение"
+//   input    ввод ответа: "answer: …", для функций "var: z", ловушки "wrong: значение :: пояснение",
+//            подсказка "hint: …", после пустой строки решение
+//
+// Английский урок не повторяет сцены и ответы: он берёт их из русского по порядку (параметр base).
+import { createRequire } from 'node:module';
+const katex = createRequire(import.meta.url)('../vendor/katex/katex.min.cjs');
+
+const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const attr = (value) => escape(JSON.stringify(value)).replace(/"/g, '&quot;');
+
+function render(text, where) {
+  const math = [];
+  const tex = (code, displayMode) => {
+    math.push(katex.renderToString(code.trim(), { displayMode, throwOnError: true, strict: (c) => (c === 'unicodeTextInMathMode' ? 'ignore' : 'warn') }));
+    return `\u0001${math.length - 1}\u0002`;
+  };
+  const inline = (s) => escape(s)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*\s][^*]*)\*/g, '<em>$1</em>');
+  const cells = (line) => line.replace(/^\||\|$/g, '').split('|').map((c) => inline(c.trim()));
+  const list = (lines, tag, mark) => `<${tag}>${lines.map((l) => `<li>${inline(l.replace(mark, ''))}</li>`).join('')}</${tag}>`;
+
+  try {
+    text = text.replace(/\$\$([\s\S]+?)\$\$/g, (_, c) => `\n\n${tex(c, true)}\n\n`).replace(/\$([^$]+)\$/g, (_, c) => tex(c, false));
+  } catch (e) { throw new Error(`${where}: ${e.message}`); }
+
+  const html = text.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean).map((b) => {
+    if (/^\u0001\d+\u0002$/.test(b) && math[+b.slice(1, -1)].includes('katex-display')) return `<div class="formula">${b}</div>`;
+    if (b.startsWith('## ')) return `<h2>${inline(b.slice(3))}</h2>`;
+    const lines = b.split('\n');
+    if (lines.every((l) => l.startsWith('- '))) return list(lines, 'ul', /^- /);
+    if (lines.every((l) => /^\d+\. /.test(l))) return list(lines, 'ol', /^\d+\. /);
+    if (lines[0].startsWith('|')) {
+      const [head, , ...rows] = lines.map(cells);
+      return `<div class="table"><table><thead><tr>${head.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    }
+    return `<p>${inline(lines.join(' '))}</p>`;
+  }).join('\n');
+  return html.replace(/\u0001(\d+)\u0002/g, (_, k) => math[+k]);
+}
+
+const unwrap = (html) => html.replace(/^<p>([\s\S]*)<\/p>$/, '$1');
+
+// Строки "ключ: значение" в начале блока. Возвращает [{ key: [значения] }, остаток].
+function readFields(body, keys) {
+  const fields = {}, lines = body.split('\n');
+  while (lines.length) {
+    const m = /^(\w+): (.*)$/.exec(lines[0]);
+    if (!m || !keys.includes(m[1])) break;
+    (fields[m[1]] ??= []).push(m[2].trim());
+    lines.shift();
+  }
+  return [fields, lines.join('\n')];
+}
+
+/** { id, title, stage, short, html, scenes, quizzes, inputs, tasks } */
+export function parseLesson(source, file, base = null) {
+  source = source.replace(/\r\n/g, '\n');
+  const [head, ...rest] = source.split('\n\n');
+  const meta = Object.fromEntries(head.split('\n').map((l) => [l.slice(0, l.indexOf(':')), l.slice(l.indexOf(':') + 1).trim()]));
+  const scenes = [], quizzes = [], inputs = [];
+  let tasks = 0, html = '';
+  const md = (text) => render(text, file);
+  const task = (kind, spec, name, inner) => `<section class="task ${kind}" data-kind="${kind}" data-task="${tasks++}"${spec}><h3>${name}</h3>${inner}</section>`;
+
+  const blocks = {
+    def: (name, body) => `<section class="def"><h3>${name}</h3>${md(body)}</section>`,
+    example: (name, body) => `<section class="example"><h3>${name}</h3>${md(body)}</section>`,
+    more: (name, body) => `<details><summary>${name}</summary>${md(body)}</details>`,
+
+    guess: (name, body, title) => {
+      const [question, answer] = body.split('\n---\n');
+      if (!answer) throw new Error(`${file}: у «${title}» нет ответа после ---`);
+      return `<section class="guess"><h3>${name}</h3>${md(question)}<div class="reply" hidden>${md(answer)}</div></section>`;
+    },
+
+    try: (name, body, title) => {
+      const [fields, text] = readFields(body, ['scene']);
+      const scene = addScene(title, fields);
+      return `<section class="try" data-scene="${attr(scene)}"><h3>${name}</h3>${md(text)}</section>`;
+    },
+
+    do: (name, body, title) => {
+      const [fields, text] = readFields(body, ['scene', 'check', 'keep']);
+      const scene = addScene(title, fields), entry = scenes.at(-1), from = base?.scenes[scenes.length - 1];
+      entry.checks = fields.check ? fields.check[0].split(';').map((c) => c.trim()) : from.checks;
+      entry.keep = fields.keep ?? from?.keep ?? [];
+      return task('do', ` data-scene="${attr(scene)}" data-spec="${attr({ checks: entry.checks, keep: entry.keep })}"`, name, md(text));
+    },
+
+    quiz: (name, body, title) => {
+      const options = body.split('\n').filter(Boolean).map((line) => {
+        const m = /^- \[( |x)\] (.+?) :: (.+)$/.exec(line);
+        if (!m) throw new Error(`${file}: вариант ответа «${line}»`);
+        return { right: m[1] === 'x', text: m[2], why: m[3] };
+      });
+      quizzes.push({ title, options });
+      return task('quiz', '', name, options.map((o) => `<button type="button" class="option" data-right="${o.right}">${unwrap(md(o.text))}</button><div class="why" hidden>${md(o.why)}</div>`).join(''));
+    },
+
+    input: (name, body, title) => {
+      const [fields, solution] = readFields(body, ['answer', 'var', 'wrong', 'hint', 'verify']);
+      const from = base?.inputs[inputs.length];
+      if (!fields.answer && !from) throw new Error(`${file}: у задания «${title}» нет ответа`);
+      const wrong = (fields.wrong || []).map((line, k) => {
+        const [value, say] = line.includes(' :: ') ? line.split(' :: ') : [from?.wrong[k]?.value, line];
+        if (!value) throw new Error(`${file}: ловушка «${line}»`);
+        return { value, say: unwrap(md(say)) };
+      });
+      const spec = { answer: fields.answer?.[0] ?? from.answer, variable: fields.var?.[0] ?? from?.variable, wrong };
+      inputs.push({ title, ...spec, verify: fields.verify?.[0] });
+      const hint = fields.hint ? `<div class="hint" hidden>${md(fields.hint[0])}</div>` : '';
+      return task('input', ` data-spec="${attr(spec)}"`, name, `${hint}<div class="solution" hidden>${md(solution)}</div>`);
+    },
+  };
+
+  function addScene(title, fields) {
+    const from = base?.scenes[scenes.length];
+    if (!fields.scene) {
+      if (!from) throw new Error(`${file}: у блока «${title}» нет сцены`);
+      scenes.push({ ...from, title });
+      return from.scene;
+    }
+    const { expect, expectSame, expectRow, ...scene } = JSON.parse(fields.scene[0]);
+    scenes.push({ title, scene, expect, expectSame, expectRow });
+    return scene;
+  }
+
+  const parts = rest.join('\n\n').split(/^::: *(\w+) (.+)\n([\s\S]*?)\n:::$/m);
+  for (let k = 0; k < parts.length; k += 4) {
+    html += md(parts[k]);
+    if (k + 1 >= parts.length) break;
+    const [kind, title, body] = parts.slice(k + 1, k + 4);
+    if (!blocks[kind]) throw new Error(`${file}: неизвестный блок ${kind}`);
+    html += blocks[kind](unwrap(md(title)), body, title);
+  }
+  if (/:::/.test(html)) throw new Error(`${file}: незакрытый блок :::`);
+  return { id: file.replace(/^\d+-|\.md$/g, ''), ...meta, html, scenes, quizzes, inputs, tasks };
+}
