@@ -1,6 +1,6 @@
-// Поле Пойи: в точке z стоит вектор, сопряжённый к f(z). Тогда
-//   интеграл f dz вдоль контура = работа поля + i * поток поля через контур слева направо.
-// Скорость на картинке сжата: v / (v + медиана), иначе у полюса всё улетает.
+// Pólya field: at the point z stands the vector conjugate to f(z). Then
+//   integral of f dz along the contour = work of the field + i * flux of the field across it from left to right.
+// Speed in the picture is compressed: v / (v + median), otherwise everything flies off near a pole.
 import { colors } from './theme.js';
 
 const COUNT = 240, TAIL = 0.3, CELL = 46;
@@ -12,7 +12,7 @@ export class Flow {
     this.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
-  /** f = null выключает поле. Вызывается при каждой перерисовке плоскости. */
+  /** f = null switches the field off. Called on every redraw of the plane. */
   show(f, dpr) {
     this.f = f; this.dpr = dpr;
     if (!f) { cancelAnimationFrame(this.frame); this.frame = 0; this.particles = []; this.clear(); return; }
@@ -21,7 +21,7 @@ export class Flow {
     if (!this.frame && !this.still) this.start();
   }
 
-  /** Новая сцена: хвосты от прежнего поля больше не нужны. */
+  /** New scene: trails of the previous field are no longer needed. */
   reset() { this.particles = []; }
 
   clear() { this.ctx.setTransform(1, 0, 0, 1, 0, 0); this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height); }

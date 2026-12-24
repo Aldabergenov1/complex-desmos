@@ -1,13 +1,13 @@
-// Проверка заданий курса тем же движком, который считает строки калькулятора.
+// Checks course tasks with the same engine that evaluates calculator rows.
 import { buildScene } from './scene.js';
 import { modulus, sub } from './complex.js';
 import { show } from './format.js';
 import { T } from './i18n.js';
 
-// Точки для сравнения функций: общего положения, вдали от разрезов и обычных полюсов.
+// Points for comparing functions: in general position, away from cuts and common poles.
 const SAMPLES = [[0.37, 0.61], [1.43, -0.52], [-0.71, 1.17], [2.19, 0.83], [-1.31, -0.47]];
 
-// Ввод с клавиатуры: "0,5", "√3" и "I = 2πi" тоже понятны.
+// Keyboard input: "0,5", "√3" and "I = 2πi" are understood too.
 const tidy = (text) => text.trim()
   .replace(/^[^=]*=/, '')
   .replace(/(\d),(\d)/g, '$1.$2')
@@ -27,7 +27,7 @@ const same = (a, b, tolerance) => modulus(sub(a, b)) <= tolerance * Math.max(1, 
 
 /**
  * spec: { answer, variable?, wrong?: [{ value, say }] }
- * Возвращает { status: right | wrong | error, say, shown }; shown показывает, как ответ прочитан.
+ * Returns { status: right | wrong | error, say, shown }; shown tells how the answer was read.
  */
 export function checkAnswer(spec, text) {
   let given;
@@ -42,8 +42,8 @@ export function checkAnswer(spec, text) {
 }
 
 /**
- * Задание "добейся в калькуляторе": checks вида "I = 4πi" должны выполняться в текущей сцене,
- * а строки из keep остаться нетронутыми. Допуск 2%: точки двигают мышкой.
+ * A "make it happen in the calculator" task: checks such as "I = 4πi" must hold in the current scene,
+ * and the rows from keep must stay untouched. Tolerance 0.02: points are moved with a mouse.
  */
 export function checkScene(rows, checks, keep = []) {
   const texts = rows.map((r) => r.replace(/\s/g, ''));

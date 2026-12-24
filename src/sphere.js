@@ -1,26 +1,26 @@
-// Сфера Римана. Луч из северного полюса через точку сферы попадает в точку z плоскости экватора:
-// 0 это южный полюс, единичная окружность экватор, бесконечность северный полюс.
+// Riemann sphere. The ray from the north pole through a point of the sphere hits the point z of the equatorial plane:
+// 0 is the south pole, the unit circle is the equator, infinity is the north pole.
 import { hue } from './draw.js';
 import { colors } from './theme.js';
 
-/** Точка плоскости -> точка единичной сферы. */
+/** Point of the plane -> point of the unit sphere. */
 export function lift(z) {
   const r2 = z[0] * z[0] + z[1] * z[1];
   if (!Number.isFinite(r2)) return [0, 0, 1];
   return [(2 * z[0]) / (1 + r2), (2 * z[1]) / (1 + r2), (r2 - 1) / (1 + r2)];
 }
 
-/** Обратно; у северного полюса возвращает очень большое число. */
+/** The inverse; near the north pole returns a very large number. */
 export function drop([x, y, h]) {
   const d = Math.max(1e-9, 1 - h);
   return [x / d, y / d];
 }
 
-/** turn: { yaw, tilt } в радианах. contours: [{ contour, name }], points: [{ value, name }]. f: функция для раскраски или null. */
+/** turn: { yaw, tilt } in radians. contours: [{ contour, name }], points: [{ value, name }]. f: coloring function or null. */
 export function drawSphere(plane, contours, points, f, s, turn) {
   const { ctx, w, h } = plane, R = 0.43 * Math.min(w, h - 10), cx = w / 2, cy = h / 2;
   const [cy1, sy1, ct, st] = [Math.cos(turn.yaw), Math.sin(turn.yaw), Math.cos(turn.tilt), Math.sin(turn.tilt)];
-  // Экранные x, y и глубина (больше нуля: ближняя сторона).
+  // Screen x, y and depth (positive on the near side).
   const view = ([x, y, z]) => {
     const a = x * cy1 - y * sy1, b = x * sy1 + y * cy1;
     return [cx + R * a, cy - R * (z * ct + b * st), z * st - b * ct];

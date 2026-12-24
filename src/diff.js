@@ -1,4 +1,4 @@
-// Символьная производная AST по одной переменной. f'(z) в тексте становится вызовом функции "f'".
+// Symbolic derivative of an AST in one variable. f'(z) in the text becomes a call of the function "f'".
 import { T } from './i18n.js';
 
 const num = (x) => ({ k: 'num', v: [x, 0] });

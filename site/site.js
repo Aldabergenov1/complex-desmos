@@ -1,6 +1,6 @@
 'use strict';
-// Страницы: #  карта,  #lesson/<id>  урок,  #calc  или  #calc/<сцена>  калькулятор.
-// LESSONS: { ru: [{ id, title, stage, short, tasks }], en: […] }, тексты лежат в <script type="text/html">.
+// Pages: #  roadmap,  #lesson/<id>  lesson,  #calc  or  #calc/<scene>  calculator.
+// LESSONS: { ru: [{ id, title, stage, short, tasks }], en: […] }, the texts are in <script type="text/html">.
 
 const TEXT = {
   ru: {
@@ -36,7 +36,7 @@ const TEXT = {
 const $ = (id) => document.getElementById(id);
 const store = {
   get(key, fallback) { try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; } },
-  set(key, value) { try { localStorage.setItem(key, value); } catch { /* хранилище закрыто */ } },
+  set(key, value) { try { localStorage.setItem(key, value); } catch { /* storage is blocked */ } },
   json(key, fallback) { try { return JSON.parse(this.get(key, '')) ?? fallback; } catch { return fallback; } },
 };
 function el(tag, props = {}, ...children) {
@@ -50,11 +50,11 @@ let theme = store.get('contour-theme', null) || (matchMedia('(prefers-color-sche
 const t = () => TEXT[lang];
 const lessons = () => LESSONS[lang];
 
-const marked = new Set(store.json('contour-done', []));   // отмечены вручную или решены целиком
-const solved = store.json('contour-solved', {});          // id урока -> номера решённых задач
+const marked = new Set(store.json('contour-done', []));   // marked by hand or fully solved
+const solved = store.json('contour-solved', {});          // lesson id -> numbers of solved problems
 let lastLesson = store.get('contour-last', '');
 
-// ---------- калькулятор: один на весь сайт, меняются только сцена и место ----------
+// ---------- calculator: one for the whole site, only its scene and place change ----------
 
 let calcReady = null;
 function calculator() {
@@ -80,7 +80,7 @@ async function showScene(block) {
   if (block.classList.contains('on')) calc.lesson(JSON.parse(block.dataset.scene));
 }
 
-// ---------- карта ----------
+// ---------- roadmap ----------
 
 const at = (k, r) => { const a = (2 * Math.PI * k) / lessons().length; return [r * Math.cos(a), -r * Math.sin(a)]; };
 
@@ -134,7 +134,7 @@ function showMap() {
   $('go').textContent = `${marked.size === 0 ? t().start : marked.size === list.length ? t().repeat : t().resume}: ${next.title}`;
 }
 
-// ---------- задачи ----------
+// ---------- problems ----------
 
 const button = (text, className, onclick) => el('button', { type: 'button', textContent: text, className, onclick });
 
@@ -146,7 +146,7 @@ function verdict(box, kind, ...content) {
 const html = (text) => el('span', { innerHTML: text });
 
 const setup = {
-  // Один выбор за попытку: после ответа варианты закрыты, пока не нажать «Ещё раз».
+  // One choice per attempt: after an answer the options are locked until "Try again" is pressed.
   quiz(node, win) {
     const options = [...node.querySelectorAll('.option')];
     const reset = button(t().again, 'plain', () => {
@@ -209,7 +209,7 @@ const setup = {
   },
 };
 
-// ---------- урок ----------
+// ---------- lesson ----------
 
 function openLesson(id) {
   const list = lessons(), k = list.findIndex((l) => l.id === id), lesson = list[k];
@@ -261,7 +261,7 @@ function openLesson(id) {
   showScene(article.querySelector('[data-scene]'));
 }
 
-// ---------- язык, тема, переходы ----------
+// ---------- language, theme, navigation ----------
 
 function applySettings() {
   document.documentElement.lang = lang;
@@ -295,7 +295,7 @@ async function route(sameSpot) {
   $('tab-lesson').textContent = t().lesson(n + 1);
   for (const a of document.querySelectorAll('[data-tab]')) if (a.dataset.tab === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   document.title = known ? `${lessons()[n].title}: ${t().brand}` : name === 'calc' ? `${t().calc}: ${t().brand}` : t().site;
-  // При смене языка остаёмся на той же доле страницы.
+  // When the language changes, stay at the same fraction of the page.
   const spot = sameSpot === true ? window.scrollY / Math.max(1, document.documentElement.scrollHeight) : 0;
   if (name === 'map') showMap();
   else if (known) openLesson(arg);

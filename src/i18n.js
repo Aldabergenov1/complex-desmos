@@ -1,11 +1,11 @@
-// Два языка. Ключ перевода это сама русская строка, подстановки в ней записаны как {}.
-// T`Имя ${x} занято` для строк с подстановками, tr('Обход') для готовых строк.
+// Two languages. The Russian string itself is the translation key, substitutions are written as {}.
+// T`…${x}…` is for strings with substitutions, tr('…') for ready strings.
 let lang = 'ru';
 export const setLang = (value) => { lang = value === 'en' ? 'en' : 'ru'; };
 export const getLang = () => lang;
 
 export const EN = {
-  // разбор формул
+  // formula parsing
   'Непонятный символ «{}»': 'Unknown symbol "{}"',
   'Лишняя закрывающая скобка': 'Extra closing bracket',
   'Не понимаю «{}» в этом месте': 'Did not expect "{}" here',
@@ -30,7 +30,7 @@ export const EN = {
   'Нет контура «{}». Задай его строкой {} = circle(0, 1)': 'There is no contour "{}". Define it: {} = circle(0, 1)',
   'Пиши {}': 'Write {}',
   'circle(центр, радиус) или circle(центр, радиус, обороты)': 'circle(center, radius) or circle(center, radius, turns)',
-  // сцена
+  // scene
   'Имя {} уже занято': 'The name {} is already taken',
   'Ошибка': 'Error',
   'Параметры функции: имена через запятую, например f(z)': 'Function parameters are names separated by commas, for example f(z)',
@@ -55,7 +55,7 @@ export const EN = {
   'Интеграл с параметром z пока не рисуется, только считается в точке': 'An integral depending on z cannot be plotted yet, only evaluated at a point',
   'Видеокарта не приняла эту формулу': 'The graphics card rejected this formula',
   'Нужен браузер с WebGL2': 'A browser with WebGL2 is required',
-  // интерфейс
+  // interface
   'Контур': 'Contour',
   'Контур: комплексный калькулятор': 'Contour: complex calculator',
   'Примеры': 'Examples',
@@ -135,10 +135,10 @@ export const EN = {
   'Интеграл по параметру я не дифференцирую': 'Integrals depending on a parameter cannot be differentiated',
   'Слишком много производных': 'Too many derivatives',
   "Производная берётся у своей функции одной переменной: f(z) = …, потом f'(z)": "Only your own functions of one variable can be differentiated: f(z) = …, then f'(z)",
-  // проверка ответов
+  // answer checking
   'Введи ответ': 'Type an answer',
   'Нужно число, без z': 'A number is needed, without z',
-  // примеры
+  // examples
   'Почему ∮ dz/z = 2πi': 'Why ∮ dz/z = 2πi',
   'Нажми «Обход». Каждый шаг f·dz смотрит вверх, поэтому ломаная прямая. Потом перетащи окружность за центр так, чтобы ноль оказался снаружи.': 'Press Trace. Every step f·dz points up, so the path is straight. Then drag the circle by its center until zero is outside.',
   'Два полюса и параметр': 'Two poles and a parameter',
@@ -164,9 +164,9 @@ export function T(strings, ...values) {
   return parts.map((p, k) => p + (k < parts.length - 1 ? values[k] : '')).join('');
 }
 
-const originals = new WeakMap(); // узел или элемент -> русский текст
+const originals = new WeakMap(); // node or element -> Russian text
 
-/** Переводит готовую разметку: тексты и подсказки. Узлы с data-raw не трогает. */
+/** Translates ready markup: texts and tooltips. Nodes with data-raw are left alone. */
 export function translatePage(root) {
   const swap = (node, slot, get, set) => {
     if (!originals.has(node)) originals.set(node, {});

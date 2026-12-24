@@ -1,4 +1,4 @@
-// Состояние, строки, мышь. Поток данных один: state.rows -> buildScene -> рисование.
+// State, rows, mouse. Data flows one way: state.rows -> buildScene -> drawing.
 import { buildScene } from './scene.js';
 import { riemannSum } from './contour.js';
 import { Portrait } from './portrait.js';
@@ -17,7 +17,7 @@ import { drawRelief } from './relief.js';
 const $ = (id) => document.getElementById(id);
 const STORE = 'contour-scene';
 let nextId = 1;
-const makeRow = (text = '', min = -5, max = 5, step = 0) => ({ id: nextId++, text, min, max, step }); // step 0: шаг подбирается сам
+const makeRow = (text = '', min = -5, max = 5, step = 0) => ({ id: nextId++, text, min, max, step }); // step 0: the step is chosen automatically
 
 const state = { rows: [], view: { x: 0, y: 0, size: 2.5 }, mode: 1, plotId: null, traceId: null, tool: 'move', s: 1, steps: 0, hint: '', panel: 'sum', field: false };
 const turn = { yaw: -0.5, tilt: 0.35 };
@@ -30,7 +30,7 @@ const trace = new Plane($('trace'));
 const traceFit = { scale: 0 };
 const flow = new Flow($('flow'), plane);
 
-// ---------- сцена ----------
+// ---------- scene ----------
 
 function recompute() {
   scene = buildScene(state.rows);
@@ -38,7 +38,7 @@ function recompute() {
   const ok = (id, test) => scene.items.some((it) => it.id === id && test(it));
   const isPlot = (it) => it.kind === 'func' && it.params.length === 1;
   const isTrace = (it) => Boolean(it.trace);
-  // -1 значит "портрет выключен вручную". Строку с опечаткой не бросаем: её, скорее всего, правят.
+  // -1 means "portrait switched off by hand". A row with a typo is kept: it is probably being edited.
   if (state.plotId !== -1 && !ok(state.plotId, (it) => isPlot(it) || it.error)) state.plotId = scene.items.find((it) => isPlot(it) && !it.error)?.id ?? null;
   if (!ok(state.traceId, (it) => isTrace(it) || it.error)) state.traceId = scene.items.find(isTrace)?.id ?? null;
   updateRows();
@@ -49,7 +49,7 @@ function recompute() {
 const itemOf = (id) => scene.items.find((it) => it.id === id);
 const activeTrace = () => itemOf(state.traceId)?.trace || null;
 
-// ---------- рисование ----------
+// ---------- drawing ----------
 
 let queued = false;
 function requestDraw() {
@@ -67,9 +67,9 @@ function fitCanvas(canvas, target) {
 
 function draw() {
   const dpr = window.devicePixelRatio || 1;
-  // В уроке вторая плоскость видна, только когда ей есть что показать.
+  // In a lesson the second plane is visible only when it has something to show.
   document.documentElement.classList.toggle('no-panel', compact && state.panel === 'sum' && !activeTrace());
-  if (!$('plane').clientWidth) return; // страница скрыта
+  if (!$('plane').clientWidth) return; // the page is hidden
   fitCanvas($('gl')); fitCanvas($('flow')); fitCanvas($('over'), plane); fitCanvas($('trace'), trace);
   plane.view = { x: state.view.x, y: state.view.y, scale: (2 * state.view.size) / Math.min(plane.w, plane.h) };
 
@@ -85,7 +85,7 @@ function draw() {
   flow.show(fieldOn ? (z) => plotted.fn([z]) : null, dpr);
 
   plane.begin(dpr);
-  plane.bare = !plot; // без портрета под линиями белый или тёмный лист
+  plane.bare = !plot; // without a portrait there is a white or dark sheet under the lines
   plane.axes(plot && !fieldOn
     ? { line: 'rgba(255,255,255,.28)', axis: 'rgba(255,255,255,.95)', text: '#fff', halo: 'rgba(16,23,34,.7)' }
     : { line: colors.grid, axis: colors.axis, text: colors.label });
@@ -111,7 +111,7 @@ function drawLand(plotted) {
   if (plotted) drawRelief(trace, (z) => plotted.fn([z]), state.view, turn);
 }
 
-// Точки, которые видны и на плоскости, и на сфере: заданные и посчитанные.
+// Points visible both on the plane and on the sphere: given and computed ones.
 const shownPoints = () => scene.items.filter((it) => it.value && it.name && !it.integral && !it.error &&
   (it.kind === 'point' || (it.kind === 'const' && (it.derivedPoint || Math.abs(it.value[1]) > 1e-12))));
 
@@ -162,7 +162,7 @@ function drawIntegral(t) {
   if (state.s < 1 || playing) plane.dot(t.contour.at(state.s), 7, '#f97316', '#fff', 2.5);
 }
 
-// ---------- строки ----------
+// ---------- rows ----------
 
 const rowNodes = new Map();
 
@@ -222,7 +222,7 @@ function updateRows() {
     n.slider.hidden = it.kind !== 'slider' || Boolean(it.error);
     if (!n.slider.hidden) {
       const v = it.value[0];
-      if (document.activeElement !== n.range) { // границы расширяются под введённое число
+      if (document.activeElement !== n.range) { // the bounds expand to fit the typed number
         if (v < row.min) row.min = Math.floor(v);
         if (v > row.max) row.max = Math.ceil(v);
       }
@@ -285,7 +285,7 @@ function removeRow(row) {
   focusRow(state.rows[Math.max(0, k - 1)]);
 }
 
-// Вставка символа в строку, где стоял курсор.
+// Inserts a symbol into the row where the cursor was.
 let lastInput = null;
 $('rows').addEventListener('focusin', (e) => { if (e.target.classList.contains('text')) lastInput = e.target; });
 for (const [label, insert] of [['∮', '∮_γ f dz'], ['γ', 'γ'], ['π', 'π'], ['√', 'sqrt('], ['z̄', 'conj('], ['|z|', '|z|']]) {
@@ -301,13 +301,13 @@ for (const [label, insert] of [['∮', '∮_γ f dz'], ['γ', 'γ'], ['π', 'π'
 }
 $('add').onclick = () => insertRow(makeRow(), state.rows.length, true);
 
-// ---------- мышь на плоскости ----------
+// ---------- mouse on the plane ----------
 
 const over = $('over');
 let drag = null;
 const pointer = (e) => { const r = over.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 
-// Прилипание к узлам сетки в пределах 6 px. С Alt отключается.
+// Snapping to grid nodes within 6 px. Alt turns it off.
 const snapper = (e) => (z) => {
   if (e.altKey) return z;
   const step = niceStep(plane.view.scale) / 2;
@@ -408,7 +408,7 @@ function readout(z) {
   $('readout').textContent = text;
 }
 
-// ---------- кнопки ----------
+// ---------- buttons ----------
 
 function setTool(tool) {
   state.tool = tool;
@@ -464,7 +464,7 @@ for (const b of document.querySelectorAll('[data-panel]')) b.onclick = () => { s
 $('s').oninput = () => { stop(); state.s = +$('s').value; requestDraw(); };
 $('steps').onchange = () => { state.steps = +$('steps').value; requestDraw(); };
 
-// ---------- сохранение и ссылка ----------
+// ---------- saving and links ----------
 
 const PANELS = ['sum', 'image', 'sphere', 'relief'];
 
@@ -506,12 +506,12 @@ function load({ rows, x = 0, y = 0, size = 2.5, mode = 1, plot, trace: t, hint =
   renderRows(); recompute();
 }
 
-const embedded = document.documentElement.dataset.embedded === 'yes'; // внутри сайта с уроками
+const embedded = document.documentElement.dataset.embedded === 'yes'; // inside the lesson site
 let saveTimer = 0;
 function save() {
   clearTimeout(saveTimer);
-  if (!persist) return; // сцены уроков не затирают свою сцену
-  saveTimer = setTimeout(() => { try { localStorage.setItem(STORE, pack()); } catch { /* приватный режим */ } }, 300);
+  if (!persist) return; // lesson scenes do not overwrite the user's own scene
+  saveTimer = setTimeout(() => { try { localStorage.setItem(STORE, pack()); } catch { /* private mode */ } }, 300);
 }
 
 $('share').onclick = async () => {
@@ -526,10 +526,10 @@ $('share').onclick = async () => {
 
 function restore() {
   let stored = null;
-  try { stored = localStorage.getItem(STORE); } catch { /* хранилище закрыто */ }
+  try { stored = localStorage.getItem(STORE); } catch { /* storage is blocked */ }
   for (const code of [embedded ? '' : location.hash.slice(1), stored]) {
     if (!code) continue;
-    try { unpack(code); return; } catch (e) { console.warn('Сцена не прочиталась', e); }
+    try { unpack(code); return; } catch (e) { console.warn('Could not read the scene', e); }
   }
   load(EXAMPLES[0]);
 }
@@ -543,10 +543,10 @@ $('examples').onchange = () => {
   $('examples').value = '';
 };
 
-// ---------- язык и тема ----------
+// ---------- language and theme ----------
 
 const setting = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
-const remember = (key, value) => { try { localStorage.setItem(key, value); } catch { /* хранилище закрыто */ } };
+const remember = (key, value) => { try { localStorage.setItem(key, value); } catch { /* storage is blocked */ } };
 
 function useLang(lang) {
   setLang(lang);
@@ -572,14 +572,14 @@ useTheme(setting('contour-theme') || systemTheme());
 useLang(setting('contour-lang') || 'ru');
 restore();
 
-/** Управление со страницы курса. */
+/** Control from the course page. */
 window.kontur = {
   lesson(scene) { persist = false; compact = true; document.documentElement.classList.add('compact'); load(scene); },
   calculator(code) {
     clearTimeout(saveTimer);
     persist = true; compact = false;
     document.documentElement.classList.remove('compact', 'no-panel');
-    if (code) { try { unpack(code); return; } catch (e) { console.warn('Ссылка не прочиталась', e); } }
+    if (code) { try { unpack(code); return; } catch (e) { console.warn('Could not read the link', e); } }
     restore();
   },
   code: pack,
@@ -591,5 +591,5 @@ window.kontur = {
 new ResizeObserver(requestDraw).observe($('plane'));
 new ResizeObserver(requestDraw).observe($('trace').parentElement);
 
-// Подписи на холсте рисуются до загрузки шрифта, поэтому после неё перерисовываем.
+// Canvas labels are drawn before the font loads, so redraw once it has.
 Promise.all(['16px', 'italic 16px'].map((f) => document.fonts.load(`${f} "CMU Serif"`))).then(requestDraw, () => {});

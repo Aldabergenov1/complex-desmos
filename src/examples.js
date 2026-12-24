@@ -1,4 +1,4 @@
-// size: половина меньшей стороны плоскости.
+// size: half of the smaller side of the plane. Titles and hints are keys of the dictionary in i18n.js.
 export const EXAMPLES = [
   {
     title: 'Почему ∮ dz/z = 2πi',

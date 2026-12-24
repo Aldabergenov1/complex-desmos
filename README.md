@@ -1,16 +1,16 @@
-# Контур
+# Contour
 
-Комплексный калькулятор в духе Desmos: пишешь `f(z) = 1/z`, рисуешь контур, видишь интеграл
-и ломаную, из которой он складывается. К калькулятору приложен курс ТФКП из 33 уроков со сценами и задачами.
+[Русская версия](README.ru.md)
 
-*Contour is a Desmos-like calculator for complex functions and contour integrals, with a 33-lesson
-interactive course in complex analysis. The interface and all lessons are available in English.*
+A Desmos-like calculator for complex functions: type `f(z) = 1/z`, draw a contour, and see the integral
+together with the broken line it is added up from. It comes with a course in complex analysis:
+33 lessons with live scenes and problems.
 
-![Урок о секторе: слева текст, справа фазовый портрет с контуром и ломаная интеграла](docs/lesson.jpg)
+![A lesson about the sector contour: text on the left, a phase portrait with the contour and the broken line of the integral on the right](docs/lesson-en.jpg)
 
-## Запуск
+## Getting started
 
-Нужен Node.js, пакеты ставить не надо.
+You need Node.js. There are no packages to install.
 
 ```
 git clone https://github.com/Aldabergenov1/complex-desmos.git
@@ -18,78 +18,81 @@ cd complex-desmos
 npm run build
 ```
 
-Появятся два файла, оба открываются двойным кликом. Нужен браузер с WebGL2, интернет не нужен.
+This creates two files. Both open with a double click and work offline in any browser with WebGL2.
 
-- `course.html`: сайт с дорожной картой, 33 уроками по основам ТФКП с задачами и вкладкой калькулятора.
-- `contour.html`: один калькулятор.
+- `course.html`: the course site with a roadmap, 33 lessons and a calculator tab.
+- `contour.html`: the calculator alone.
 
-Русский и английский, светлая и тёмная темы. Выбор и прогресс хранятся в браузере.
+Everything is available in English and Russian, in light and dark themes. The course opens in Russian the first time:
+press **EN** in the top right corner. Your choice and progress are stored in the browser.
 
-Порядок тем и многие объяснения опираются на книгу: T. Needham, *Visual Complex Analysis*, 25th Anniversary Edition,
-Oxford University Press, 2023. В конце каждого урока указаны параграфы.
+The order of topics and many explanations follow T. Needham, *Visual Complex Analysis*, 25th Anniversary Edition,
+Oxford University Press, 2023. Each lesson ends with the matching sections of the book.
 
-## Синтаксис
+## Syntax
 
-| Строка | Что это |
+| Row | Meaning |
 |---|---|
-| `f(z) = 1/(z^2+a)` | функция, рисуется фазовым портретом |
-| `a = 2` | слайдер |
-| `p = 1+2i` | точка, перетаскивается |
-| `γ = circle(p, r)` | окружность; третий аргумент: число оборотов, минус по часовой |
-| `segment(a, b)`, `path(a, b, …)`, `polygon(a, b, c, …)` | отрезок, ломаная, замкнутая ломаная |
-| `curve(exp(it), 0, π)` | кривая z(t) |
-| `sums(1/n^2, 1, 50)` | ломаная из частичных сумм ряда |
-| `I = ∮_γ f dz` или `int(f, γ)` | интеграл |
-| `f'(z)`, `f''(z)` | производная своей функции одной переменной |
+| `f(z) = 1/(z^2+a)` | a function, drawn as a phase portrait |
+| `a = 2` | a slider |
+| `p = 1+2i` | a point you can drag |
+| `γ = circle(p, r)` | a circle; the third argument is the number of turns, negative for clockwise |
+| `segment(a, b)`, `path(a, b, …)`, `polygon(a, b, c, …)` | a segment, an open and a closed broken line |
+| `curve(exp(it), 0, π)` | a curve z(t) |
+| `sums(1/n^2, 1, 50)` | the broken line of partial sums of a series |
+| `I = ∮_γ f dz` or `int(f, γ)` | an integral |
+| `f'(z)`, `f''(z)` | derivatives of your own function of one variable |
 
-Ветви главные. `1/2z` читается как `(1/2)·z`. Перетаскивание прилипает к сетке, Alt отключает.
+Branches are principal. `1/2z` is read as `(1/2)·z`. Dragging snaps to the grid, hold Alt to turn this off.
 
-Кнопка «Поле» рисует поле Пойи: вектор, сопряжённый к f(z). Интеграл равен работе поля плюс i, умноженное на поток.
-Вкладка «Сфера» показывает контуры и портрет на сфере Римана, «Рельеф» — высоту |f|.
+The Field button draws the Pólya field, the vector conjugate to f(z). The integral equals the work of the field plus
+i times its flux. The Sphere tab shows contours and the portrait on the Riemann sphere, the Relief tab shows the height |f|.
 
-## Разработка
+## Development
 
 ```
-npm test         # математика калькулятора и все сцены уроков
-npm run build    # собрать contour.html и course.html
+npm test         # calculator math and every lesson scene
+npm run build    # build contour.html and course.html
 ```
 
-Исходники — это ES-модули, поэтому `index.html` открывается только через сервер
-(`python -m http.server`). Зависимостей нет.
+The sources are ES modules, so `index.html` opens only through a server (`python -m http.server`).
 
-| Файл | За что отвечает |
+| File | Responsibility |
 |---|---|
-| `src/parser.js` | текст в AST |
-| `src/scene.js` | связи между строками, вычисление в float64 |
-| `src/contour.js` | контуры, адаптивная квадратура, поиск полюсов и разрывов на контуре |
-| `src/glsl.js`, `src/portrait.js` | AST в шейдер, раскраска |
-| `src/edit.js` | перетаскивание переписывает числа в тексте |
-| `src/draw.js`, `src/app.js` | рисование и интерфейс |
-| `src/i18n.js`, `src/theme.js` | словарь интерфейса, цвета для canvas |
-| `src/answers.js` | проверка ответов в задачах |
-| `src/diff.js` | символьная производная |
-| `src/flow.js`, `src/sphere.js`, `src/relief.js` | поле Пойи, сфера Римана, рельеф |
-| `lessons/ru/`, `lessons/en/` | тексты уроков, порядок по номеру в имени |
-| `site/` | страница курса и перевод уроков в HTML |
-| `vendor/katex/` | KaTeX (MIT), нужен только при сборке |
+| `src/parser.js` | text to AST |
+| `src/scene.js` | links between rows, evaluation in float64 |
+| `src/contour.js` | contours, adaptive quadrature, detection of poles and jumps on a contour |
+| `src/glsl.js`, `src/portrait.js` | AST to shader, coloring |
+| `src/edit.js` | dragging rewrites numbers in the text |
+| `src/draw.js`, `src/app.js` | drawing and interface |
+| `src/i18n.js`, `src/theme.js` | interface dictionary, canvas colors |
+| `src/answers.js` | checking answers to problems |
+| `src/diff.js` | symbolic derivative |
+| `src/flow.js`, `src/sphere.js`, `src/relief.js` | Pólya field, Riemann sphere, relief |
+| `lessons/en/`, `lessons/ru/` | lesson texts, ordered by the number in the file name |
+| `site/` | the course page and the lesson-to-HTML converter |
+| `vendor/katex/` | KaTeX (MIT), used only at build time |
 
-## Как добавить урок
+Interface strings in the code are in Russian because they serve as dictionary keys: `src/i18n.js` maps them to English,
+and a test checks that none is missing.
 
-Создать `lessons/ru/34-name.md` и файл с тем же именем в `lessons/en/`, потом пересобрать. Сверху `title`, `stage`,
-`short`, дальше markdown с формулами в `$…$` и блоки `::: вид Заголовок`. Все виды описаны в начале `site/markdown.mjs`:
-`def`, `example`, `more`, `guess`, `try`, и задачи `input`, `quiz`, `do`.
+## Adding a lesson
 
-Сцены и ответы пишутся только в русском файле, английский берёт их по порядку. Поэтому блоки в обоих файлах
-должны идти одинаково, это проверяет `npm test`. Поле `verify` у задачи задаёт независимый расчёт ответа.
-Ссылка на другой урок пишется через его имя: `урок {{integral}}`, номер подставится сам.
+Create `lessons/ru/34-name.md` and a file with the same name in `lessons/en/`, then rebuild. The header has `title`,
+`stage` and `short`, followed by markdown with formulas in `$…$` and blocks `::: kind Title`. All kinds are described
+at the top of `site/markdown.mjs`: `def`, `example`, `more`, `guess`, `try`, and the problems `input`, `quiz`, `do`.
 
-## Ограничения
+Scenes and answers are written only in the Russian file, the English one takes them in order. The blocks must therefore
+come in the same order in both files, and `npm test` checks this. The `verify` field of a problem gives an independent
+computation of the answer. To link to another lesson use its name, `lesson {{integral}}`, and the number is filled in.
 
-- Портрет считается в float32: при сильном увеличении появляются блоки. Интегралы считаются в float64.
-- Функция, внутри которой есть интеграл с параметром (`F(w) = ∮_γ f(z)/(z-w) dz`), вычисляется в точке,
-  но портретом не рисуется.
-- `curve` нельзя таскать мышкой, только менять формулой или слайдером.
-- Образ строится для контуров, но не для областей. Римановых поверхностей пока нет.
-- Решённые задачи запоминаются по номеру в уроке, поэтому новые задачи дописывай в конец.
+## Limitations
 
-Текст набран шрифтом CMU Serif (Computer Modern с кириллицей, лицензия OFL в `vendor/cmu/OFL.txt`).
+- Portraits are computed in float32, so blocks appear at high zoom. Integrals use float64.
+- A function containing an integral with a parameter (`F(w) = ∮_γ f(z)/(z-w) dz`) can be evaluated at a point
+  but not drawn as a portrait.
+- A `curve` cannot be dragged, only changed through its formula or a slider.
+- Images are drawn for contours, not for regions. There are no Riemann surfaces yet.
+- Solved problems are remembered by their number in the lesson, so add new problems at the end.
+
+The text is set in CMU Serif (Computer Modern with Cyrillic, OFL license in `vendor/cmu/OFL.txt`).

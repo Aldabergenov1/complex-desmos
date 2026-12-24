@@ -1,4 +1,4 @@
-// Сцены уроков открываются без ошибок, обещанные числа верны, ответы к задачам пересчитаны независимо.
+// Lesson scenes open without errors, the promised numbers are right, answers to problems are recomputed independently.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -13,7 +13,7 @@ const { ru, en } = readCourse();
 const text = (r) => (Array.isArray(r) ? r[0] : r);
 const steps = (lesson) => lesson.scenes.flatMap((s) => s.scene.rows).filter(Array.isArray);
 const scene = (rows) => buildScene(rows.map((r, id) => ({ id, text: text(r) })));
-const close = (v, w, msg, eps = 1e-7) => assert.ok(v && Math.hypot(v[0] - w[0], v[1] - w[1]) < eps, `${msg}: ${v} вместо ${w}`);
+const close = (v, w, msg, eps = 1e-7) => assert.ok(v && Math.hypot(v[0] - w[0], v[1] - w[1]) < eps, `${msg}: ${v} instead of ${w}`);
 const last = (...rows) => { const it = scene(rows).items.at(-1); assert.equal(it.error, undefined, `${rows}: ${it.error}`); return it; };
 
 ru.forEach((lesson, k) => {
@@ -24,14 +24,14 @@ ru.forEach((lesson, k) => {
         assert.equal(it.error, undefined, `${s.title}: ${it.text}: ${it.error}`);
         if (it.kind === 'func') built.plot(it);
       }
-      if (['image', 'relief'].includes(s.scene.panel)) assert.notEqual(s.scene.plot, -1, `${s.title}: панели нужен включённый портрет`);
+      if (['image', 'relief'].includes(s.scene.panel)) assert.notEqual(s.scene.plot, -1, `${s.title}: the panel needs a visible portrait`);
       for (const [name, v] of Object.entries(s.expect || {})) close(built.byName.get(name).value, v, `${s.title}, ${name}`);
       if (s.expectSame) close(built.items[s.expectSame[0]].value, built.items[s.expectSame[1]].value, s.title);
       if (s.expectRow) close(built.items[s.expectRow[0]].value, s.expectRow.slice(1), s.title);
       if (s.checks) {
         const rows = s.scene.rows.map(text);
-        assert.equal(checkScene(rows, s.checks, s.keep), false, `${s.title}: задание выполнено сразу`);
-        for (const line of s.keep) assert.ok(rows.includes(line), `${s.title}: нет строки ${line}`);
+        assert.equal(checkScene(rows, s.checks, s.keep), false, `${s.title}: the task is already done at the start`);
+        for (const line of s.keep) assert.ok(rows.includes(line), `${s.title}: no row ${line}`);
       }
     }
     for (const [, min, max, step] of steps(lesson)) assert.ok(min < max && (step === undefined || step > 0));
@@ -40,8 +40,8 @@ ru.forEach((lesson, k) => {
       assert.equal(checkAnswer(task, task.answer).status, 'right', task.title);
       for (const w of task.wrong) {
         const r = checkAnswer(task, w.value);
-        assert.equal(r.status, 'wrong', `${task.title}: ловушка ${w.value} засчитана или не читается (${r.say})`);
-        assert.equal(r.say, w.say, `${task.title}: у ловушки ${w.value} чужое пояснение`);
+        assert.equal(r.status, 'wrong', `${task.title}: trap ${w.value} was accepted or cannot be read (${r.say})`);
+        assert.equal(r.say, w.say, `${task.title}: trap ${w.value} shows a wrong explanation`);
       }
       if (!task.verify) continue;
       const rows = task.verify.split(' | ');
@@ -52,7 +52,7 @@ ru.forEach((lesson, k) => {
     }
   });
 
-  test(`${en[k].title}: перевод совпадает по устройству`, () => {
+  test(`${en[k].title}: the translation has the same structure`, () => {
     const e = en[k];
     assert.ok(lesson.book && e.book === lesson.book);
     assert.equal(e.tasks, lesson.tasks);
@@ -60,11 +60,11 @@ ru.forEach((lesson, k) => {
     assert.deepEqual(e.inputs.map((i) => [i.answer, i.variable, i.wrong.map((w) => w.value)]), lesson.inputs.map((i) => [i.answer, i.variable, i.wrong.map((w) => w.value)]));
     assert.deepEqual(e.quizzes.map((q) => q.options.map((o) => o.right)), lesson.quizzes.map((q) => q.options.map((o) => o.right)));
     for (const tag of ['<h2>', 'class="def"', 'class="example"', 'class="guess"', '<details>']) assert.equal(e.html.split(tag).length, lesson.html.split(tag).length, tag);
-    assert.ok(!/[А-Яа-яЁё]/.test(e.html + e.title + e.stage + e.short), 'в английском уроке осталась кириллица');
+    assert.ok(!/[А-Яа-яЁё]/.test(e.html + e.title + e.stage + e.short), 'Cyrillic left in an English lesson');
   });
 });
 
-test('задания в калькуляторе решаются', () => {
+test('calculator tasks are solvable', () => {
   const answers = {
     numbers: ['q = -1+i'], portraits: ['f(z) = (z-1-i)(z+2)'], mappings: ['γ = circle(0, 0.5)'], derivative: ['p = 1'],
     logarithm: ['γ = circle(1.5, 1)'], integral: ['γ = circle(0, 1, 2)'], 'cauchy-theorem': ['γ = circle(-1, 0.5)'],
@@ -86,7 +86,7 @@ test('задания в калькуляторе решаются', () => {
   }
 });
 
-test('ввод ответа: разные записи одного числа', () => {
+test('answer input: different spellings of one number', () => {
   const ok = (answer, ...inputs) => { for (const i of inputs) assert.equal(checkAnswer({ answer }, i).status, 'right', i); };
   ok('2πi', '2πi', '2 pi i', '2i*pi', 'I = 2πi', '6.283i', '6,283i');
   ok('1/2', '0.5', '0,5', '1/2', '2/4');
@@ -98,7 +98,7 @@ test('ввод ответа: разные записи одного числа',
   assert.equal(checkAnswer({ answer: '1' }, '(1').status, 'error');
 });
 
-test('утверждения из опытов', () => {
+test('claims made in the experiments', () => {
   const turns = (f, c) => { const s = scene([`f(z) = ${f}`, `γ = ${c}`]); return imageOf((z) => s.items[0].fn([z]), s.items[1].contour).turns; };
   assert.equal(turns('z^2', 'circle(0.5, 1)'), 2);
   assert.equal(turns('z^2', 'circle(1.5, 1)'), 0);
@@ -112,21 +112,21 @@ test('утверждения из опытов', () => {
   zero('f(z) = sqrt(z^2-1)', 'g(z) = sqrt(z-1)sqrt(z+1)', 'f(2+i)-g(2+i)');
   zero('γ = circle(0, 4)', '∮_γ 2/(i(z^2+4z+1)) dz');
   zero('γ = circle(0, 2)', '∮_γ z^4/(z^5-1) dz - 2πi');
-  zero('P(z) = z+1/z-2i ln(z)', "P'(i)");                                     // точки торможения слились
+  zero('P(z) = z+1/z-2i ln(z)', "P'(i)");                                     // the stagnation points have merged
   zero('P(z) = z+1/z', "|P'(i)| - 2");
-  zero('g(z) = z + sqrt(z-1)sqrt(z+1)', '|g((1.5exp(0.7i)+exp(-0.7i)/1.5)/2)| - 1.5'); // эллипс переходит в окружность
-  zero('f(z) = 1/conj(z)', '|f(1+0.5i+0.5exp(1.1i)) - (1+0.5i)| - 0.5');       // ортогональная окружность переходит в себя
+  zero('g(z) = z + sqrt(z-1)sqrt(z+1)', '|g((1.5exp(0.7i)+exp(-0.7i)/1.5)/2)| - 1.5'); // an ellipse goes to a circle
+  zero('f(z) = 1/conj(z)', '|f(1+0.5i+0.5exp(1.1i)) - (1+0.5i)| - 0.5');       // an orthogonal circle goes to itself
   zero('T(z) = arg(i(1+z)/(1-z))/π', 'T(exp(2i)) - 1');
-  // Кривизна образа: разностная проверка формулы для e^z и окружности в опыте
+  // Curvature of an image: finite-difference check of the formula for e^z and the circle in the experiment
   close(last('f(z) = exp(z)', 'u = 1.1', 'h = 0.001', 'a = f(0.3+0.6i-h exp(i u))', 'b = f(0.3+0.6i)', 'c = f(0.3+0.6i+h exp(i u))', 'v = (c-a)/(2h)', 'im((c-2b+a)/h^2 conj(v))/|v|^3 - exp(-0.3)sin(1.1)').value, [0, 0], 'curvature', 1e-4);
-  // Квадрат эллипса пружины: сумма расстояний до 0 и 4pq равна 2(p^2+q^2)
+  // Square of the spring ellipse: the sum of distances to 0 and 4pq is 2(p^2+q^2)
   zero('w = (1.2exp(0.7i)+0.5exp(-0.7i))^2', '|w| + |w-4*1.2*0.5| - 2(1.2^2+0.5^2)');
-  // Функция Шварца эллипса равна conj(z) на нём
+  // The Schwarz function of an ellipse equals conj(z) on it
   zero('S(z) = (5z - 4sqrt(z-sqrt(3))sqrt(z+sqrt(3)))/3', 'p = 2cos(2.5)+i sin(2.5)', 'S(p) - conj(p)');
   zero('S(z) = (5z - 4sqrt(z-sqrt(3))sqrt(z+sqrt(3)))/3', 'p = 2cos(0.4)-i sin(0.4)', 'S(p) - conj(p)');
-  // Вписанный эллипс касается и двух других сторон: сумма расстояний от их середин до фокусов та же
+  // The inscribed ellipse touches the other two sides too: their midpoints have the same sum of distances to the foci
   zero('a = -1.6-1i', 'b = 1.7-0.8i', 'c = 0.1+1.6i', 's = (a+b+c)/3', 'd = sqrt(s^2-(a b+b c+c a)/3)', '|(a+b)/2-s-d|+|(a+b)/2-s+d|-|(b+c)/2-s-d|-|(b+c)/2-s+d|');
-  // Ломаная интеграла это образ первообразной; слияние диполей; индекс источника в потоке
+  // The broken line of an integral is the image under an antiderivative; merging dipoles; index of a source in a flow
   zero('γ = curve((1.1+0.3sin(5t))exp(it), 0, 2)', 'a = 1.1', 'b = (1.1+0.3sin(10))exp(2i)', '∮_γ z^2 dz - (b^3-a^3)/3');
   zero('h = 0.7', 'z1(z) = (1/(z-h)^2-1/(z+h)^2)/(2h)', 'z1(0.4+2i) - 2(0.4+2i)/((0.4+2i)^2-h^2)^2');
   zero('f(z) = 1+1/z', 'γ = circle(0, 2)', "∮_γ f'/f dz");
@@ -134,28 +134,28 @@ test('утверждения из опытов', () => {
     const s = 2 * n * Math.sin(Math.PI / n);
     assert.ok(Math.abs(s - sum) < 6e-4 && Math.abs(2 * Math.PI - s - err) < 6e-4, `n=${n}`);
   }
-  // Полюс снимает один оборот; ряд логарифма; лемма Пика
+  // A pole removes one turn; the series of the logarithm; Pick's lemma
   assert.deepEqual([1, 2].map((r) => turns('(z-0.5)(z+0.4i)/(z-1.3)', `circle(0, ${r})`)), [2, 1]);
   zero('|(9/16-1/4)/(1-9/64)| - 4/11');
-  // Ломаная ряда экспоненты приходит в exp(ia)
+  // The broken line of the exponential series arrives at exp(ia)
   for (const a of [0, 2, 3.2]) {
     const it = last(`a = ${a}`, 'sums((i a)^n/gamma(n+1), 0, 20)');
     close(it.contour.end, [Math.cos(a), Math.sin(a)], 'sums');
   }
-  // Кольцо Лорана, формула Бине, произведение синуса, ломаная логарифма
+  // Laurent ring, Binet's formula, the broken line of the logarithm
   zero('n = 60', 'S(z) = -(1-z^(-n))/(z-1) - (1-(z/2)^(n+1))/(2-z)', 'S(1.4i) - 1/((1-1.4i)(2-1.4i))');
   zero('q = (1+sqrt(5))/2', '(q^10-(-1/q)^10)/sqrt(5) - 55');
-  close(last('a = 1', 'sums(exp(i n a)/n, 1, 500)').contour.end, last('-ln(1-exp(i))').value, 'логарифм', 4e-3);
+  close(last('a = 1', 'sums(exp(i n a)/n, 1, 500)').contour.end, last('-ln(1-exp(i))').value, 'logarithm', 4e-3);
   zero('γ = circle(i, 0.5)', '-2∮_γ π cos(πz)/(sin(πz)(z^2+1)) dz/(2πi) - π cosh(π)/sinh(π)');
-  // Спираль: сотая производная e^x sin x равна -2^50 e^x sin x
+  // Spiral: the hundredth derivative of e^x sin x is -2^50 e^x sin x
   zero('(1+i)^100/2^50 + 1');
-  // Косинус: образ горизонтальной прямой лежит на эллипсе с полуосями ch и sh
+  // Cosine: the image of a horizontal line lies on an ellipse with semi-axes cosh and sinh
   zero('w = cos(0.7+0.6i)', '(re(w)/cosh(0.6))^2 + (im(w)/sinh(0.6))^2 - 1');
   zero('w = cos(0.7+0.6i)', '(re(w)/cos(0.7))^2 - (im(w)/sin(0.7))^2 - 1');
-  // Цепочка Паппа: образ окружности |z-1.5-2i|=1/2 имеет высоту 4 радиуса
+  // Pappus chain: the image of the circle |z-1.5-2i|=1/2 is 4 radii high
   zero('d = 1.5^2+2^2-0.25', '2/d - 4*0.5/d');
   zero('f(z) = 1/conj(z)', 'd = 1.5^2+2^2-0.25', '|f(1.5+2i+0.5exp(0.4i)) - (1.5+2i)/d| - 0.5/d');
-  // Мёбиус: множитель, период, параболические итерации
+  // Möbius: multiplier, period, parabolic iterations
   zero('F(z) = (z-1)/(z+1)', 'G(z) = (1+z)/(1-z)', 'm = exp(πi/3)', 'M(z) = G(m F(z))', 'M(M(M(M(M(M(0.3+2i)))))) - 0.3 - 2i');
   zero('M(z) = z/(z+1)', 'p = 0.4+1i', 'M(M(M(p))) - p/(3p+1)');
   zero('f(z) = (z-a)/(1-conj(a)z)', 'a = 0.4+0.2i', '|f(exp(1.3i))| - 1');
@@ -166,12 +166,12 @@ test('утверждения из опытов', () => {
   zero('γ = curve(3exp(it), 0, π)', 'σ = segment(-3, 3)', '∮_γ 1/(1+z^4) dz + ∮_σ 1/(1+z^4) dz - π/sqrt(2)');
 });
 
-test('длина между точками не рисуется точкой, а произведение точек рисуется', () => {
+test('a distance between points is not drawn as a point, a product of points is', () => {
   const { byName } = scene(['p = 1+i', 'q = 1-i', 'w = p q', 'r = |p-q|', 'u = p/|p|']);
   assert.deepEqual(['w', 'r', 'u'].map((n) => byName.get(n).derivedPoint), [true, false, true]);
 });
 
-test('у каждой строки интерфейса есть перевод', () => {
+test('every interface string has a translation', () => {
   const dir = new URL('../src/', import.meta.url);
   for (const file of readdirSync(dir)) {
     const code = readFileSync(new URL(file, dir), 'utf8');

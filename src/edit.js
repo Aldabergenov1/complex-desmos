@@ -1,5 +1,5 @@
-// Перетаскивание объектов переписывает числа в тексте строк.
-// Правка: { rowId, s, e, orig, real, withI }, где s..e место числа в исходном тексте строки.
+// Dragging objects rewrites the numbers in the text of the rows.
+// An edit: { rowId, s, e, orig, real, withI }, where s..e is the place of the number in the original row text.
 import * as C from './complex.js';
 import { isLiteral } from './parser.js';
 import { outline } from './contour.js';
@@ -16,7 +16,7 @@ const wholeRow = (it) => ({
   rowId: it.id, s: it.rhsStart, e: it.text.length, orig: it.value, real: it.kind === 'slider', withI: it.kind === 'point',
 });
 
-// Аргумент контура можно двигать, если это число или имя строки с числом.
+// A contour argument can be moved if it is a number or the name of a row holding a number.
 function argEdit(it, k, byName) {
   const node = it.ast.args[k];
   if (isLiteral(node)) return { rowId: it.id, s: it.ast.spans[k][0], e: it.ast.spans[k][1], orig: literalValue(node), real: false };
@@ -24,7 +24,7 @@ function argEdit(it, k, byName) {
   return target && !target.error && (target.kind === 'slider' || target.kind === 'point') ? wholeRow(target) : null;
 }
 
-/** Ручки: { z, edits, mode: move | radius, center }. */
+/** Handles: { z, edits, mode: move | radius, center }. */
 export function handles(scene) {
   const out = [];
   for (const it of scene.items) {
@@ -72,7 +72,7 @@ export function hit(list, plane, x, y, radius) {
 
 export const digitsFor = (scale) => Math.max(0, Math.min(8, Math.ceil(-Math.log10(scale))));
 
-/** originals: Map rowId -> текст на момент начала движения. Возвращает Map rowId -> новый текст. */
+/** originals: Map rowId -> text at the start of the drag. Returns Map rowId -> new text. */
 export function applyDrag(handle, originals, from, to, scale, snap) {
   const digits = digitsFor(scale);
   const result = new Map(originals);
@@ -95,7 +95,7 @@ export function applyDrag(handle, originals, from, to, scale, snap) {
   return result;
 }
 
-/** Рамер-Дуглас-Пекер: прореживает нарисованную от руки линию. tol в пикселях. */
+/** Ramer-Douglas-Peucker: thins out a freehand line. tol is in pixels. */
 export function simplify(points, tol) {
   if (points.length < 3) return points;
   const [ax, ay] = points[0], [bx, by] = points.at(-1), L = Math.hypot(bx - ax, by - ay);

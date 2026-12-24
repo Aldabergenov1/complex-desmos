@@ -1,5 +1,5 @@
-// AST -> GLSL и библиотека комплексных функций для шейдера (float32).
-// Параметры сцены идут через uniform, поэтому слайдер не вызывает перекомпиляцию.
+// AST -> GLSL and a library of complex functions for the shader (float32).
+// Scene parameters are passed as uniforms, so a slider does not trigger recompilation.
 import { FUNCTIONS } from './complex.js';
 import { T } from './i18n.js';
 
@@ -14,7 +14,7 @@ function integerValue(n) {
   return n.k === 'num' && n.v[1] === 0 && Number.isInteger(n.v[0]) && Math.abs(n.v[0]) <= 64 ? n.v[0] : null;
 }
 
-/** Возвращает { source, uniforms: [{ glsl, value }] }; source определяет vec2 F(vec2 z). */
+/** Returns { source, uniforms: [{ glsl, value }] }; source defines vec2 F(vec2 z). */
 export function emitFunction(item, byName, constant) {
   if (item.params.length !== 1) throw new Error(T`На плоскости рисуются функции одной переменной`);
   const uniforms = new Map(), functions = new Map(), code = [];

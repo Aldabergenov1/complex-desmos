@@ -9,11 +9,11 @@ const scene = (...texts) => buildScene(texts.map((text, id) => ({ id, text })));
 const last = (...texts) => scene(...texts).items.at(-1);
 const near = (item, re, im, eps = 1e-9) => {
   assert.equal(item.error, undefined, item.error);
-  assert.ok(item.value && Math.hypot(item.value[0] - re, item.value[1] - im) < eps, `получено ${item.value}, ждали ${re}+${im}i`);
+  assert.ok(item.value && Math.hypot(item.value[0] - re, item.value[1] - im) < eps, `got ${item.value}, expected ${re}+${im}i`);
 };
 const PI = Math.PI;
 
-test('приоритеты и неявное умножение', () => {
+test('precedence and implicit multiplication', () => {
   near(last('-2^2'), -4, 0);
   near(last('2^3^2'), 512, 0);
   near(last('2^-1'), 0.5, 0);
@@ -29,17 +29,17 @@ test('приоритеты и неявное умножение', () => {
   near(last('2e3 + 1'), 2001, 0);
 });
 
-test('ссылки между строками в любом порядке', () => {
+test('references between rows in any order', () => {
   near(last('g(w) = f(w)+b', 'f(z) = z^2', 'b = a+1', 'a = 1', 'g(2i)'), -2, 0);
   near(last('f(z,w) = z w', 'f(2, 3i)'), 0, 6);
 });
 
-test('вид строк', () => {
+test('row kinds', () => {
   const kinds = scene('', 'f(z)=z', '1/z', 'a=2', 'p=1+2i', 'b=a+1', 'γ=circle(p,a)', '2+2').items.map((x) => x.kind);
   assert.deepEqual(kinds, ['empty', 'func', 'func', 'slider', 'point', 'const', 'contour', 'value']);
 });
 
-test('понятные ошибки', () => {
+test('clear error messages', () => {
   const err = (...t) => last(...t).error || '';
   assert.match(err('f(z) = (z'), /скобка/);
   assert.match(err('f(z) = q z'), /«q»/);
@@ -55,7 +55,7 @@ test('понятные ошибки', () => {
   assert.match(err('γ = circle(0, 0)'), /больше нуля/);
 });
 
-test('вычеты', () => {
+test('residues', () => {
   const g = 'γ = circle(0, 1)';
   near(last(g, '∮_γ 1/z dz'), 0, 2 * PI);
   near(last(g, '∮_γ dz/z'), 0, 2 * PI);
@@ -73,22 +73,22 @@ test('вычеты', () => {
   near(last('γ = circle(0, 1)', '∮_γ exp(z)/z^4 dz'), 0, 2 * PI / 6);
 });
 
-test('полюс рядом с контуром', () => {
+test('a pole close to the contour', () => {
   near(last('γ = circle(0, 1)', '∮_γ 1/(z-1.0001) dz'), 0, 0, 1e-8);
   near(last('γ = circle(0, 1)', '∮_γ 1/(z-0.9999) dz'), 0, 2 * PI, 1e-8);
 });
 
-test('зависимость от пути у неаналитической функции', () => {
+test('path dependence for a non-analytic function', () => {
   near(last('γ = circle(0, 2)', '∮_γ conj(z) dz'), 0, 8 * PI);
   near(last('γ = segment(0, 1+i)', '∮_γ conj(z) dz'), 1, 0);
   near(last('γ = path(0, 1, 1+i)', '∮_γ conj(z) dz'), 1, 1);
 });
 
-test('формула Коши: интеграл с параметром', () => {
+test('Cauchy formula: an integral with a parameter', () => {
   near(last('γ = circle(0, 2)', 'F(w) = ∮_γ sin(z)/(z-w) dz/(2πi)', 'F(1) - sin(1)'), 0, 0);
 });
 
-test('контур через полюс расходится', () => {
+test('a contour through a pole diverges', () => {
   for (const g of ['segment(-1, 1)', 'circle(1, 1)', 'segment(-1, 2)', 'circle(-1, 1)', 'segment(0, 1)', 'circle(i, 1)']) {
     const it = last(`γ = ${g}`, '∮_γ 1/z dz');
     assert.equal(it.trace.status, 'singular', g);
@@ -97,14 +97,14 @@ test('контур через полюс расходится', () => {
   }
 });
 
-test('интегрируемая особенность и устранимая точка', () => {
+test('an integrable singularity and a removable point', () => {
   const it = last('γ = segment(0, 1)', '∮_γ 1/sqrt(z) dz');
   assert.notEqual(it.trace.status, 'singular');
   near(it, 2, 0, 1e-5);
   near(last('γ = segment(-1, 1)', '∮_γ sin(z)/z dz'), 1.8921661407343662, 0);
 });
 
-test('контур через разрез', () => {
+test('a contour across a cut', () => {
   for (const g of ['circle(0, 1)', 'circle(0.3, 1.1)', 'segment(-1-i, -1+i)', 'segment(-1-i, -1+2i)']) {
     const it = last(`γ = ${g}`, '∮_γ sqrt(z) dz');
     assert.equal(it.trace.status, 'jump', g);
@@ -117,13 +117,13 @@ test('контур через разрез', () => {
   assert.equal(last('γ = circle(0, 1)', '∮_γ 1/(z-0.999999) dz').trace.status, 'ok');
 });
 
-test('сумма Римана сходится к интегралу', () => {
+test('the Riemann sum converges to the integral', () => {
   const t = last('γ = circle(0, 1)', '∮_γ 1/z dz').trace;
   assert.ok(Math.abs(riemannSum(t.f, t.contour, 400).at(-1).w[1] - 2 * PI) < 1e-3);
   assert.deepEqual(t.leaves.at(-1).w, t.value);
 });
 
-test('специальные значения', () => {
+test('special values', () => {
   near(last('gamma(5)'), 24, 0, 1e-10);
   near(last('gamma(0.5)^2'), PI, 0, 1e-10);
   near(last('tan(1+i) - sin(1+i)/cos(1+i)'), 0, 0);
@@ -132,7 +132,7 @@ test('специальные значения', () => {
   near(last('tanh(0.3-i) - sinh(0.3-i)/cosh(0.3-i)'), 0, 0);
 });
 
-test('производная', () => {
+test('derivative', () => {
   const at = (f, p = '0.7+0.4i') => {
     const exact = last(`f(z) = ${f}`, `f'(${p})`), h = 1e-5;
     const approx = last(`f(z) = ${f}`, `(f(${p}+${h})-f(${p}-${h}))/${2 * h}`);
@@ -150,14 +150,14 @@ test('производная', () => {
   assert.match(s.plot(s.items[1]).source, /cpowi/);
 });
 
-test('сфера Римана', async () => {
+test('Riemann sphere', async () => {
   const { lift, drop } = await import('../src/sphere.js');
   for (const z of [[0, 0], [1, 0], [-0.3, 2], [40, -7]]) { const p = lift(z), q = drop(p); assert.ok(Math.abs(Math.hypot(...p) - 1) < 1e-12 && Math.hypot(q[0] - z[0], q[1] - z[1]) < 1e-9); }
-  // Прямая Re z = 1 ложится на плоскость, проходящую через северный полюс: x + h = 1.
+  // The line Re z = 1 lies on a plane through the north pole: x + h = 1.
   for (const y of [-5, 0, 0.3, 90]) { const p = lift([1, y]); assert.ok(Math.abs(p[0] + p[2] - 1) < 1e-12); }
 });
 
-test('шейдер: параметры уходят в uniform', () => {
+test('shader: parameters go to uniforms', () => {
   const a = scene('f(z) = z^2 + a', 'a = 1'), b = scene('f(z) = z^2 + a', 'a = 3');
   const pa = a.plot(a.items[0]), pb = b.plot(b.items[0]);
   assert.equal(pa.source, pb.source);

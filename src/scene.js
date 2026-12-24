@@ -1,5 +1,5 @@
-// Список строк -> сцена. Строки могут ссылаться друг на друга в любом порядке.
-// Сцена пересобирается целиком при каждом изменении: это дёшево, а рассинхрона не бывает.
+// List of rows -> scene. Rows may refer to one another in any order.
+// The scene is rebuilt from scratch on every change: it is cheap and never goes out of sync.
 import * as C from './complex.js';
 import { CONTOUR_VAR, parse, isLiteral, isReserved, walk, CONTOUR_TYPES, ParseError } from './parser.js';
 import { makeContour, integrate } from './contour.js';
@@ -11,7 +11,7 @@ const DEF = /^\s*(\p{L}+(?:_[\p{L}\d]+|\d+)?)\s*(?:\(([^()]*)\))?\s*=/u;
 const CONTOUR_RHS = new RegExp(`^\\s*(${Object.keys(CONTOUR_TYPES).join('|')})\\s*\\(`);
 
 /**
- * rows: [{ id, text }]. Возвращает { items, byName, plot(id) }.
+ * rows: [{ id, text }]. Returns { items, byName, plot(id) }.
  * item.kind: empty | func | slider | point | const | value | contour | error
  */
 export function buildScene(rows) {
@@ -33,8 +33,8 @@ export function buildScene(rows) {
   for (const it of items) if (!it.error && it.text.trim()) attempt(it, () => parseItem(it, ctx));
   const derived = addDerivatives(items, byName);
   checkCycles([...items, ...derived], byName);
-  // Число, посчитанное через точки плоскости (w = p q), само рисуется точкой.
-  // Длина |p-q|, угол и координата точками не считаются.
+  // A number computed from points of the plane (w = p q) is itself drawn as a point.
+  // The length |p-q|, an angle and a coordinate do not count as points.
   const measures = (n) => n.k === 'call' && ['abs', 'arg', 're', 'im'].includes(n.name);
   const usesPoint = (it) => it.kind === 'point' || (it.kind === 'const' && !it.integral && [...references(it, byName, measures)].some((d) => !d.error && usesPoint(d)));
   for (const it of items) if (!it.error && it.kind === 'const') it.derivedPoint = usesPoint(it);
@@ -43,7 +43,7 @@ export function buildScene(rows) {
 
   return {
     items, byName,
-    /** Шейдер и значения параметров для функции этой строки. */
+    /** Shader and parameter values for the function of this row. */
     plot(item) { return emitFunction(item, byName, (name) => evaluator.constant(name)); },
   };
 }
@@ -74,7 +74,7 @@ function readHead(row) {
 
 function parseItem(it, ctx) {
   const rhs = it.text.slice(it.rhsStart);
-  // Строка без имени ("1/z") сначала читается как функция от z.
+  // A row without a name ("1/z") is first read as a function of z.
   it.ast = parse(rhs, ctx, it.params || (it.name ? [] : ['z']), it.rhsStart);
   if (it.isContour) it.kind = 'contour';
   else if (it.params) it.kind = 'func';
@@ -85,14 +85,14 @@ function parseItem(it, ctx) {
   walk(it.ast, (n) => { if (n.k === 'int' && !it.integral) it.integral = n; });
 }
 
-// Свободна ли переменная: в ∮_γ z dz буква z связана.
+// Is the variable free: in ∮_γ z dz the letter z is bound.
 function dependsOn(n, name) {
   if (n.k === 'var') return n.name === name;
   if (n.k === 'int') return (n.varName !== name && dependsOn(n.body, name)) || dependsOn(n.contour, name);
   return (n.args || []).some((a) => dependsOn(a, name)) || ['a', 'b'].some((k) => n[k] && dependsOn(n[k], name));
 }
 
-// Для каждого встреченного f' заводится скрытая функция. Производная сама может сослаться на g', g''.
+// Every f' that occurs gets a hidden function. A derivative may itself refer to g', g''.
 function addDerivatives(items, byName) {
   const queue = items.filter((it) => it.ast), derived = [];
   while (queue.length) {
@@ -103,7 +103,7 @@ function addDerivatives(items, byName) {
       byName.set(n.name, it);
       derived.push(it);
       if (n.name.length > 14) { it.error = T`Слишком много производных`; return; }
-      if (!base) { // порядок выше первого: сначала нужна предыдущая производная
+      if (!base) { // order above one: the previous derivative is needed first
         it.pending = n.name.slice(0, -1);
         queue.push({ ast: { k: 'call', name: it.pending, args: [] } });
       } else build(it, base);
@@ -129,7 +129,7 @@ function references(it, byName, skip) {
 }
 
 function checkCycles(items, byName) {
-  const state = new Map(); // 1 в обработке, 2 готово
+  const state = new Map(); // 1 in progress, 2 done
   const visit = (it) => {
     if (state.get(it) === 2 || !it.ast) return;
     if (state.get(it) === 1) { it.error = T`Определение ссылается само на себя`; return; }
@@ -158,7 +158,7 @@ class Evaluator {
     if (it.value && !it.trace && !(Number.isFinite(it.value[0]) && Number.isFinite(it.value[1]))) throw new Error(T`Значение не определено`);
   }
 
-  // Для строки с интегралом: сам контур, подынтегральная функция и след ломаной.
+  // For a row with an integral: the contour itself, the integrand and the trace of the broken line.
   traceIntegral(it) {
     const n = it.integral;
     if (!this.closedNode(n)) return;
@@ -169,7 +169,7 @@ class Evaluator {
     if (it.trace.status === 'singular') it.value = null;
   }
 
-  // Нет ли внутри переменных внешнего интеграла.
+  // Does it contain variables of an outer integral.
   closedNode(n) {
     let ok = true;
     const bound = [n.varName, ...(CONTOUR_VAR[n.contour.type] ? [CONTOUR_VAR[n.contour.type]] : [])];
@@ -196,7 +196,7 @@ class Evaluator {
     return this.compiled.get(it);
   }
 
-  /** AST -> (frame) => [re, im]; scope переводит локальное имя в индекс frame. */
+  /** AST -> (frame) => [re, im]; scope maps a local name to an index in frame. */
   compile(n, scope) {
     switch (n.k) {
       case 'num': return () => n.v;
@@ -231,7 +231,7 @@ class Evaluator {
     }
   }
 
-  // Новый слот даже для уже занятого имени: внутренняя переменная закрывает внешнюю.
+  // A new slot even for a name already taken: the inner variable shadows the outer one.
   extend(scope, name, slot) {
     const next = { ...scope };
     if (name in next) { next[`${name}#${slot}`] = next[name]; }

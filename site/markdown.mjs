@@ -1,17 +1,17 @@
-// Урок (.md) -> HTML. Формулы рендерит KaTeX при сборке, в браузере скриптов для них нет.
+// Lesson (.md) -> HTML. KaTeX renders the formulas at build time, the browser needs no scripts for them.
 //
-// Блоки начинаются с "::: вид Заголовок" и кончаются строкой ":::".
-//   def      врезка с определением или теоремой
-//   example  разобранный пример
-//   more     свёрнутые подробности
-//   guess    «сначала угадай»: вопрос, строка ---, ответ (открывается кнопкой)
-//   try      опыт; первая строка "scene: {…}" грузится в калькулятор
-//   do       задание в калькуляторе: scene, затем "check: I = 4πi; J = 0" и, если надо, "keep: f(z) = 1/z"
-//   quiz     варианты "- [x] ответ :: пояснение"
-//   input    ввод ответа: "answer: …", для функций "var: z", ловушки "wrong: значение :: пояснение",
-//            подсказка "hint: …", после пустой строки решение
+// A block starts with "::: kind Title" and ends with a ":::" line.
+//   def      a definition or a theorem
+//   example  a worked example
+//   more     collapsed details
+//   guess    "guess first": a question, a --- line, the answer (revealed by a button)
+//   try      an experiment; the first line "scene: {…}" is loaded into the calculator
+//   do       a calculator task: scene, then "check: I = 4πi; J = 0" and, if needed, "keep: f(z) = 1/z"
+//   quiz     options "- [x] answer :: explanation"
+//   input    a typed answer: "answer: …", "var: z" for functions, traps "wrong: value :: explanation",
+//            a hint "hint: …", and the solution after a blank line
 //
-// Английский урок не повторяет сцены и ответы: он берёт их из русского по порядку (параметр base).
+// An English lesson does not repeat scenes and answers: it takes them from the Russian one in order (parameter base).
 import { createRequire } from 'node:module';
 const katex = createRequire(import.meta.url)('../vendor/katex/katex.min.cjs');
 
@@ -52,7 +52,7 @@ function render(text, where) {
 
 const unwrap = (html) => html.replace(/^<p>([\s\S]*)<\/p>$/, '$1');
 
-// Строки "ключ: значение" в начале блока. Возвращает [{ key: [значения] }, остаток].
+// "key: value" lines at the start of a block. Returns [{ key: [values] }, rest].
 function readFields(body, keys) {
   const fields = {}, lines = body.split('\n');
   while (lines.length) {
@@ -81,7 +81,7 @@ export function parseLesson(source, file, base = null) {
 
     guess: (name, body, title) => {
       const [question, answer] = body.split('\n---\n');
-      if (!answer) throw new Error(`${file}: у «${title}» нет ответа после ---`);
+      if (!answer) throw new Error(`${file}: "${title}" has no answer after ---`);
       return `<section class="guess"><h3>${name}</h3>${md(question)}<div class="reply" hidden>${md(answer)}</div></section>`;
     },
 
@@ -102,7 +102,7 @@ export function parseLesson(source, file, base = null) {
     quiz: (name, body, title) => {
       const options = body.split('\n').filter(Boolean).map((line) => {
         const m = /^- \[( |x)\] (.+?) :: (.+)$/.exec(line);
-        if (!m) throw new Error(`${file}: вариант ответа «${line}»`);
+        if (!m) throw new Error(`${file}: bad option "${line}"`);
         return { right: m[1] === 'x', text: m[2], why: m[3] };
       });
       quizzes.push({ title, options });
@@ -112,10 +112,10 @@ export function parseLesson(source, file, base = null) {
     input: (name, body, title) => {
       const [fields, solution] = readFields(body, ['answer', 'var', 'wrong', 'hint', 'verify']);
       const from = base?.inputs[inputs.length];
-      if (!fields.answer && !from) throw new Error(`${file}: у задания «${title}» нет ответа`);
+      if (!fields.answer && !from) throw new Error(`${file}: task "${title}" has no answer`);
       const wrong = (fields.wrong || []).map((line, k) => {
         const [value, say] = line.includes(' :: ') ? line.split(' :: ') : [from?.wrong[k]?.value, line];
-        if (!value) throw new Error(`${file}: ловушка «${line}»`);
+        if (!value) throw new Error(`${file}: bad trap "${line}"`);
         return { value, say: unwrap(md(say)) };
       });
       const spec = { answer: fields.answer?.[0] ?? from.answer, variable: fields.var?.[0] ?? from?.variable, wrong };
@@ -128,7 +128,7 @@ export function parseLesson(source, file, base = null) {
   function addScene(title, fields) {
     const from = base?.scenes[scenes.length];
     if (!fields.scene) {
-      if (!from) throw new Error(`${file}: у блока «${title}» нет сцены`);
+      if (!from) throw new Error(`${file}: block "${title}" has no scene`);
       scenes.push({ ...from, title });
       return from.scene;
     }
@@ -142,9 +142,9 @@ export function parseLesson(source, file, base = null) {
     html += md(parts[k]);
     if (k + 1 >= parts.length) break;
     const [kind, title, body] = parts.slice(k + 1, k + 4);
-    if (!blocks[kind]) throw new Error(`${file}: неизвестный блок ${kind}`);
+    if (!blocks[kind]) throw new Error(`${file}: unknown block ${kind}`);
     html += blocks[kind](unwrap(md(title)), body, title);
   }
-  if (/:::/.test(html)) throw new Error(`${file}: незакрытый блок :::`);
+  if (/:::/.test(html)) throw new Error(`${file}: unclosed block :::`);
   return { id: file.replace(/^\d+-|\.md$/g, ''), ...meta, html, scenes, quizzes, inputs, tasks };
 }

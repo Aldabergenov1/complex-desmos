@@ -1,4 +1,4 @@
-// Всё, что рисуется на 2D-canvas поверх портрета, и плоскость интеграла.
+// Everything drawn on the 2D canvas over the portrait, and the plane of the integral.
 import { outline } from './contour.js';
 import { phase } from './complex.js';
 import { HUE_SHIFT } from './portrait.js';
@@ -10,7 +10,7 @@ export function niceStep(scale, px = 85) {
   return p * [1, 2, 5, 10].find((m) => m * p >= raw);
 }
 
-/** Плоскость на canvas: view.x, view.y в центре, view.scale единиц на пиксель. */
+/** A plane on canvas: view.x, view.y at the center, view.scale units per pixel. */
 export class Plane {
   constructor(canvas) { this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.w = this.h = 1; this.view = { x: 0, y: 0, scale: 0.01 }; }
 
@@ -105,10 +105,10 @@ export function drawCross(plane, z, color) {
   }
 }
 
-/** Цвет значения w; на сфере, как и на портрете, видны полосы модуля. */
+/** Color of the value w; modulus bands are visible on the sphere as on the portrait. */
 export const hue = (w, bands = false) => `oklch(${bands ? `${0.66 + 0.09 * ((Math.log2(Math.hypot(w[0], w[1]) + 1e-300) % 1 + 1) % 1)} 0.13` : colors.curve} ${((phase(w) + HUE_SHIFT) * 180) / Math.PI})`;
 
-/** Значение накопленного интеграла в доле пути s. */
+/** Accumulated integral at the fraction s of the path. */
 export function traceAt(trace, s) {
   const { leaves } = trace;
   let k = leaves.findIndex((l) => l.s >= s);
@@ -120,20 +120,20 @@ export function traceAt(trace, s) {
 
 const SAMPLES = 900;
 
-/** Образ контура: точки f(z) и число оборотов вокруг нуля (null, если контур не замкнут или f рвётся). */
+/** Image of a contour: points f(z) and the winding number around zero (null if the contour is open or f jumps). */
 export function imageOf(f, contour) {
   const points = Array.from({ length: SAMPLES + 1 }, (_, k) => f(contour.at(k / SAMPLES)));
   let turn = 0, broken = !contour.closed;
   for (let k = 1; k <= SAMPLES; k++) {
     let d = phase(points[k]) - phase(points[k - 1]);
     d -= 2 * Math.PI * Math.round(d / (2 * Math.PI));
-    if (!(Math.abs(d) < 1)) broken = true; // разрез, полюс или ноль на контуре
+    if (!(Math.abs(d) < 1)) broken = true; // a cut, a pole or a zero on the contour
     turn += d;
   }
   return { points, turns: broken ? null : Math.round(turn / (2 * Math.PI)) + 0 };
 }
 
-/** Рисует образ; s: пройденная доля контура. Цвет точки w совпадает с цветом портрета в её прообразе. */
+/** Draws the image; s is the traversed fraction of the contour. A point w has the portrait color of its preimage. */
 export function drawImage(plane, image, s, name) {
   const { ctx } = plane, { points } = image, last = Math.round(s * SAMPLES);
   const far = 0.3 * Math.min(plane.w, plane.h) * plane.view.scale;
@@ -160,7 +160,7 @@ export function drawImage(plane, image, s, name) {
   if (s < 1) plane.dot(points[last], 6, '#f97316', '#fff', 2);
 }
 
-/** Видимая часть образов: выбросы около полюсов не должны сжимать остальную картинку. */
+/** Visible part of the images: spikes near poles must not squeeze the rest of the picture. */
 export function imageBounds(images) {
   const finite = images.flatMap((m) => m.points).filter((w) => Number.isFinite(w[0]) && Number.isFinite(w[1]));
   const size = (w) => Math.hypot(w[0], w[1]);
@@ -169,7 +169,7 @@ export function imageBounds(images) {
   return finite.filter((w) => size(w) <= limit);
 }
 
-/** Подгоняет вид под ломаную; с запасом, чтобы картинка не дёргалась при перетаскивании. */
+/** Fits the view to the broken line, with a margin so that the picture does not jitter while dragging. */
 export function fitTrace(plane, points, state) {
   let [x0, x1, y0, y1] = [0, 0, 0, 0];
   for (const [x, y] of points) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
@@ -178,7 +178,7 @@ export function fitTrace(plane, points, state) {
   plane.view = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, scale: state.scale };
 }
 
-/** Ломаная интеграла. Цвет звена равен цвету портрета в той точке контура, где взято f. */
+/** Broken line of the integral. A link has the portrait color of the contour point where f was taken. */
 export function drawTrace(plane, trace, s, riemann) {
   const { ctx } = plane;
   ctx.lineJoin = ctx.lineCap = 'round';
@@ -203,7 +203,7 @@ export function drawTrace(plane, trace, s, riemann) {
       if (n <= 60) plane.dot(riemann[k].w, 3, color, null);
     }
   }
-  // Вектор от нуля к текущему значению: это и есть интеграл.
+  // The vector from zero to the current value is the integral itself.
   ctx.setLineDash([4, 4]); ctx.strokeStyle = colors.dash; ctx.lineWidth = 1.25;
   plane.polyline([[0, 0], end]); ctx.stroke(); ctx.setLineDash([]);
   plane.dot([0, 0], 3.5, colors.ink, null);

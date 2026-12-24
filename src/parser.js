@@ -1,8 +1,8 @@
-// Текст строки -> AST. Узлы:
+// Row text -> AST. Nodes:
 //   num{v}  var{name}  call{name,args}  op{op,a,b}  neg{a}
 //   int{body, varName, contour}
 //   cref{name}  contour{type, args, spans, varName}
-// spans хранит границы аргументов в исходном тексте: по ним перетаскивание переписывает числа.
+// spans keeps the bounds of arguments in the source text: dragging rewrites numbers there.
 import { FUNCTIONS } from './complex.js';
 import { T, tr } from './i18n.js';
 
@@ -18,7 +18,7 @@ export const CONTOUR_TYPES = {
   curve: { min: 3, max: 3, usage: 'curve(z(t), t0, t1)' },
   sums: { min: 3, max: 3, usage: 'sums(a(n), n0, n1)' },
 };
-/** Своя переменная в первом аргументе: у curve это t, у sums номер слагаемого n. */
+/** Own variable in the first argument: t for curve, the term number n for sums. */
 export const CONTOUR_VAR = { curve: 't', sums: 'n' };
 
 const RESERVED = new Set([...Object.keys(CONSTANTS), ...Object.keys(FUNCTIONS), ...Object.keys(CONTOUR_TYPES), 'int', 'z']);
@@ -42,7 +42,7 @@ export function tokenize(text, offset = 0) {
     const rest = text.slice(i);
     let m;
     if ((m = NUMBER.exec(rest))) {
-      // В "2exp(z)" и "2e" буква e не относится к числу: NUMBER требует цифру после e.
+      // In "2exp(z)" and "2e" the letter e is not part of the number: NUMBER requires a digit after e.
       push('num', parseFloat(m[0]), m[0].length);
     } else if ((m = IDENT.exec(rest))) {
       const primes = /^['′’]+/.exec(rest.slice(m[0].length))?.[0].length || 0;
@@ -63,8 +63,8 @@ export function tokenize(text, offset = 0) {
 }
 
 /**
- * @param ctx { functions: Map имя -> число аргументов, contours: Set, vars: Set }
- * @param locals имена параметров функции
+ * @param ctx { functions: Map name -> number of arguments, contours: Set, vars: Set }
+ * @param locals names of the function parameters
  */
 export function parse(text, ctx, locals = [], offset = 0) {
   const p = new Parser(tokenize(text, offset), ctx, locals);
@@ -109,7 +109,7 @@ class Parser {
     }
   }
 
-  // Начинается ли здесь множитель без знака умножения: 2z, 3(z+1), z|z|.
+  // Does a factor without a multiplication sign start here: 2z, 3(z+1), z|z|.
   startsFactor() {
     const t = this.peek();
     if (t === '(' || t === '∮') return true;
@@ -170,7 +170,7 @@ class Parser {
       c.functions.has(name) || c.vars.has(name) || c.contours.has(name);
   }
 
-  // "iz" -> i·z, "zdz" -> z dz. Известные имена целиком всегда важнее разбиения.
+  // "iz" -> i·z, "zdz" -> z dz. Known whole names always win over splitting.
   splitIdent() {
     const t = this.tokens[this.pos];
     if (!t || t.t !== 'id' || this.knows(t.v) || CONTOUR_TYPES[t.v]) return;
@@ -214,7 +214,7 @@ class Parser {
 
   call(name, arity) {
     if (this.peek() !== '(') {
-      // Под интегралом "f dz" значит f(z) dz.
+      // Under an integral "f dz" means f(z) dz.
       if (this.dvars.length && arity === 1) return { k: 'call', name, args: [{ k: 'var', name: this.dvars.at(-1) }] };
       fail(T`После ${name} нужны скобки: ${name}(z)`);
     }
@@ -253,7 +253,7 @@ class Parser {
     const contour = this.contourRef();
     const varName = this.findDifferential();
     const body = this.withVar(varName, true, () => {
-      if (this.atDifferential()) { // ∮_γ dz или ∮_γ dz/z
+      if (this.atDifferential()) { // ∮_γ dz or ∮_γ dz/z
         this.next();
         const one = { k: 'num', v: [1, 0] };
         if (this.peek() !== '/') return one;
@@ -279,7 +279,7 @@ class Parser {
     return fail(T`В интеграле не хватает dz`);
   }
 
-  // int(f(z), γ): то же самое без спецсимволов.
+  // int(f(z), γ): the same without special symbols.
   intCall() {
     this.expect('(', T`Пиши int(f(z), γ)`);
     const body = this.withVar('z', true, () => this.sum());
@@ -297,7 +297,7 @@ class Parser {
     let node;
     if (CONTOUR_TYPES[t.v]) node = this.contourCall();
     else {
-      // "∮_γf dz" без пробела: отрезаем самое длинное известное имя контура.
+      // "∮_γf dz" without a space: cut off the longest known contour name.
       const name = [...this.ctx.contours].filter((c) => t.v.startsWith(c)).sort((a, b) => b.length - a.length)[0];
       if (!name) fail(T`Нет контура «${t.v}». Задай его строкой ${t.v} = circle(0, 1)`);
       if (name === t.v) this.next();
@@ -319,14 +319,14 @@ class Parser {
   }
 }
 
-/** Число, записанное буквально (2, -1.5, 1+2i): его можно менять слайдером или мышкой. */
+/** A literal number (2, -1.5, 1+2i): it can be changed by a slider or a mouse. */
 export function isLiteral(n) {
   if (n.k === 'num') return true;
   if (n.k === 'neg') return isLiteral(n.a);
   return n.k === 'op' && n.op !== '^' && isLiteral(n.a) && isLiteral(n.b);
 }
 
-/** Обход дерева; поддеревья, для которых skip(n) истинно, пропускаются. */
+/** Tree traversal; subtrees for which skip(n) is true are skipped. */
 export function walk(n, visit, skip) {
   if (skip?.(n)) return;
   visit(n);

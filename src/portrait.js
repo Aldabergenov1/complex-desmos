@@ -1,9 +1,9 @@
-// Фазовый портрет: f считается в каждом пикселе на видеокарте.
+// Phase portrait: f is evaluated at every pixel on the GPU.
 import { LIBRARY } from './glsl.js';
 import { T } from './i18n.js';
 import { colors } from './theme.js';
 
-export const HUE_SHIFT = 0.5; // положительные числа красные
+export const HUE_SHIFT = 0.5; // positive numbers are red
 
 const VERTEX = `#version 300 es
 in vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
@@ -71,7 +71,7 @@ export class Portrait {
       console.error(log, source);
       throw new Error(T`Видеокарта не приняла эту формулу`);
     }
-    if (this.programs.size > 30) { // при наборе текста формул много, старые не нужны
+    if (this.programs.size > 30) { // typing produces many formulas, old ones are not needed
       const [key, old] = this.programs.entries().next().value;
       gl.deleteProgram(old);
       this.programs.delete(key);
@@ -80,7 +80,7 @@ export class Portrait {
     return program;
   }
 
-  /** plot: результат scene.plot или null; view: { x, y, scale } в единицах на CSS-пиксель. */
+  /** plot: the result of scene.plot or null; view: { x, y, scale } in units per CSS pixel. */
   draw(plot, view, mode, dpr) {
     const gl = this.gl;
     if (!gl) throw new Error(T`Нужен браузер с WebGL2`);

@@ -1,12 +1,12 @@
-// Комплексная арифметика в float64. Число хранится как [re, im].
-// Везде главные ветви: разрез ln и sqrt идёт по отрицательной полуоси, arg = +pi на ней.
+// Complex arithmetic in float64. A number is stored as [re, im].
+// Principal branches everywhere: ln and sqrt are cut along the negative half-axis, where arg = +pi.
 
 export const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
 export const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
 export const mul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
 export const neg = (a) => [-a[0], -a[1]];
 export const modulus = (a) => Math.hypot(a[0], a[1]);
-// "+ 0" превращает -0 в 0, иначе точка на разрезе попадает на нижний берег.
+// "+ 0" turns -0 into 0, otherwise a point on the cut lands on its lower edge.
 export const phase = (a) => Math.atan2(a[1] + 0, a[0]);
 
 export function div(a, b) {

@@ -1,10 +1,10 @@
-// Контуры и интегрирование по ним.
+// Contours and integration along them.
 //
-// Контур это список гладких кусков { z(t), dz(t), s0, s1 }, t из [0,1]; s0..s1 доля всей длины.
-// Интеграл считается адаптивным Гауссом-Кронродом (7-15). Кроме числа возвращаются
-// накопленные значения вдоль контура (из них рисуется ломаная) и проблемные точки:
-//   singular: контур прошёл через полюс, интеграл расходится;
-//   jumps: подынтегральная функция рвётся на контуре (обычно это разрез).
+// A contour is a list of smooth pieces { z(t), dz(t), s0, s1 }, t in [0,1]; s0..s1 is the fraction of the full length.
+// Integrals use adaptive Gauss-Kronrod (7-15). Besides the number, the result contains
+// the accumulated values along the contour (the broken line is drawn from them) and the problem points:
+//   singular: the contour passes through a pole, the integral diverges;
+//   jumps: the integrand is discontinuous on the contour (usually a branch cut).
 import { modulus, mul, sub, add } from './complex.js';
 import { T } from './i18n.js';
 
@@ -27,14 +27,14 @@ function arcPiece(c, r, t0, t1) {
 function curvePiece(fn, t0, t1) {
   const w = t1 - t0, h = 1e-3;
   const z = (t) => fn([t0 + w * t, 0]);
-  const dz = (t) => { // центральная разность 4-го порядка
+  const dz = (t) => { // 4th order central difference
     const a = z(t + h), b = z(t - h), c = z(t + 2 * h), d = z(t - 2 * h);
     return [0, 1].map((k) => (8 * (a[k] - b[k]) - (c[k] - d[k])) / (12 * h));
   };
   return { z, dz, len: 1 };
 }
 
-/** args: числа [re,im]; у curve и sums первый аргумент это функция. */
+/** args: numbers [re,im]; for curve and sums the first argument is a function. */
 export function makeContour(type, args) {
   const real = (v, what) => {
     if (Math.abs(v[1]) > 1e-12 || !Number.isFinite(v[0])) throw new Error(T`${what}: нужно вещественное число`);
@@ -52,7 +52,7 @@ export function makeContour(type, args) {
     pieces.push(curvePiece(args[0], real(args[1], 't0'), real(args[2], 't1')));
   } else {
     let pts = type === 'polygon' ? [...args, args[0]] : args;
-    if (type === 'sums') { // ломаная 0, a(n0), a(n0)+a(n0+1), …
+    if (type === 'sums') { // the broken line 0, a(n0), a(n0)+a(n0+1), …
       const from = real(args[1], 'n0'), to = real(args[2], 'n1');
       if (!Number.isInteger(from) || !Number.isInteger(to) || to < from || to - from > 500) throw new Error(T`Номера слагаемых: целые, не больше 500 штук`);
       pts = [[0, 0]];
@@ -77,7 +77,7 @@ export function makeContour(type, args) {
   return { type, pieces, at, start, end, closed: modulus(sub(start, end)) < 1e-9 * size };
 }
 
-/** Точки для рисования. */
+/** Points for drawing. */
 export function outline(contour) {
   const pts = [contour.start];
   for (const p of contour.pieces) {
@@ -106,9 +106,9 @@ function gk15(g, a, b) {
   return { value: [K[0] * h, K[1] * h], err: Math.hypot(K[0] - G[0], K[1] - G[1]) * Math.abs(h), abs: abs * Math.abs(h) };
 }
 
-const MAX_DEPTH = 34;       // ширина листа около 4e-13 исходного куска
+const MAX_DEPTH = 34;       // a leaf is about 4e-13 of the original piece wide
 const MAX_EVALS = 80000;
-const BASE_LEAVES = 160;    // столько отрезков у ломаной минимум
+const BASE_LEAVES = 160;    // the broken line has at least this many links
 
 export function integrate(f, contour) {
   const leaves = [{ s: 0, z: contour.start, w: [0, 0] }];
@@ -129,7 +129,7 @@ export function integrate(f, contour) {
         return accept(a, b, r);
       }
       if (depth >= MAX_DEPTH) {
-        // Вклад крошечного листа обязан исчезать. Если не исчезает, интеграл расходится.
+        // The contribution of a tiny leaf must vanish. If it does not, the integral diverges.
         if (!finite || r.abs > 1e-5) { addPoint(singular, p.z((a + b) / 2)); return accept(a, b, { value: [0, 0], err: 0 }); }
         if (jumpInside(f, p, a, b)) addPoint(jumps, p.z((a + b) / 2));
         return accept(a, b, r);
@@ -152,7 +152,7 @@ function addPoint(list, z) {
   if (!list.some((p) => modulus(sub(p, z)) < 1e-6 * (1 + modulus(z)))) list.push(z);
 }
 
-// Разрыв отличается от крутого, но гладкого участка тем, что при делении пополам не уменьшается.
+// Unlike a steep but smooth stretch, a jump does not shrink under bisection.
 function jumpInside(f, p, a, b) {
   const F = (t) => f(p.z(t));
   let fa = F(a), fb = F(b);
@@ -165,8 +165,8 @@ function jumpInside(f, p, a, b) {
   return modulus(sub(fa, fb)) > 0.5 * d0;
 }
 
-// Разрез может попасть точно на стык листов (например, z = -1 на единичной окружности):
-// тогда квадратура его не заметит, поэтому стыки проверяются отдельно.
+// A cut may fall exactly on a joint between leaves (for example, z = -1 on the unit circle):
+// the quadrature would miss it, so joints are checked separately.
 function boundaryJumps(f, contour, leaves) {
   const found = [];
   const test = (before, after, z) => {
@@ -189,7 +189,7 @@ function boundaryJumps(f, contour, leaves) {
   return found;
 }
 
-/** Сумма Римана из n шагов: вершины ломаной sum f(середина) dz. */
+/** Riemann sum of n steps: vertices of the broken line sum f(midpoint) dz. */
 export function riemannSum(f, contour, n) {
   const points = [{ z: contour.start, w: [0, 0] }];
   let w = [0, 0];

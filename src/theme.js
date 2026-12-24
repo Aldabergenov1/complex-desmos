@@ -1,4 +1,4 @@
-// Цвета для canvas. Те же темы для разметки заданы переменными в style.css.
+// Colors for canvas. The same themes for the markup are set by variables in style.css.
 const THEMES = {
   light: {
     paper: '#fff', ink: '#1b2330', grid: '#e4e8ed', axis: '#a3adba', label: '#5b6675',

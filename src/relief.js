@@ -1,11 +1,11 @@
-// Рельеф |f|: над точкой z поверхность поднята на |f(z)|. Нули это ямы до самой земли, полюса вулканы.
-// Чёрная линия: разрез вдоль вещественной оси, то есть обычный график |f(x)|.
+// Relief of |f|: the surface above z is raised to |f(z)|. Zeros are pits down to the ground, poles are volcanoes.
+// Black line: the section along the real axis, that is, the ordinary graph of |f(x)|.
 import { hue } from './draw.js';
 import { colors } from './theme.js';
 
 const N = 64;
 
-/** Высоты сетки; вершины вулканов срезаются на уровне cap. */
+/** Grid heights; volcano tops are cut off at the level cap. */
 export function heights(f, view) {
   const at = (i, j) => [view.x + view.size * ((2 * i) / N - 1), view.y + view.size * ((2 * j) / N - 1)];
   const values = [], sizes = [];
@@ -24,7 +24,7 @@ export function drawRelief(plane, f, view, turn) {
   const { ctx, w, h } = plane, { cap, value } = heights(f, view);
   const S = 0.36 * Math.min(w, h * 1.25), up = Math.max(0.12, Math.min(1.5, turn.tilt + 0.3));
   const [cy, sy, ce, se] = [Math.cos(turn.yaw), Math.sin(turn.yaw), Math.cos(up), Math.sin(up)];
-  const project = (x, y, z) => { // x, y из [-1, 1], z из [0, 1]
+  const project = (x, y, z) => { // x, y in [-1, 1], z in [0, 1]
     const a = x * cy - y * sy, b = x * sy + y * cy;
     return [w / 2 + S * a, h * 0.62 - S * (b * se + 1.15 * z * ce), b];
   };
@@ -33,7 +33,7 @@ export function drawRelief(plane, f, view, turn) {
   const quads = [];
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) quads.push([i, j, project((2 * i + 1) / N - 1, (2 * j + 1) / N - 1, 0)[2]]);
   quads.sort((p, q) => q[2] - p[2]);
-  // Линия вещественной оси рисуется в том же порядке, что и клетки, поэтому ближние склоны её закрывают.
+  // The real-axis line is drawn in the same order as the cells, so nearer slopes hide it.
   const row = Math.round(((0 - view.y) / view.size + 1) * (N / 2));
   for (const [i, j] of quads) {
     const p = [point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1)], v = value(i, j);

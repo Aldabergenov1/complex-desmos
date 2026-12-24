@@ -1,5 +1,5 @@
-// Склеивает всё в один contour.html, который открывается двойным кликом.
-// Модули идут в порядке зависимостей. Каждый превращается в функцию, поэтому имена не пересекаются.
+// Bundles everything into a single contour.html that opens with a double click.
+// Modules go in dependency order. Each one becomes a function, so names do not clash.
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const root = new URL('./', import.meta.url);
@@ -17,7 +17,7 @@ function bundle(name) {
     .replace(/^import \* as (\w+) from '\.\/(.+?)';$/gm, (_, as, file) => `const ${as} = ${bundle(file)};`)
     .replace(/^import \{([^}]+)\} from '\.\/(.+?)';$/gm, (_, list, file) => `const {${list}} = ${bundle(file)};`)
     .replace(/^export (const|function|class) (\w+)/gm, (_, kind, n) => { names.push(n); return `${kind} ${n}`; });
-  if (/^(import|export) /m.test(code)) throw new Error(`Не разобран import/export в ${name}`);
+  if (/^(import|export) /m.test(code)) throw new Error(`Unparsed import/export in ${name}`);
   parts.push(`const ${id} = (() => {\n${code}\nreturn { ${names.join(', ')} };\n})();`);
   return id;
 }
@@ -28,9 +28,9 @@ const html = read('index.html')
   .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${read('style.css')}</style>`)
   .replace('<script type="module" src="src/app.js"></script>', () => `<script>\n'use strict';\n${parts.join('\n')}\n</script>`);
 writeFileSync(new URL('contour.html', root), html);
-console.log(`contour.html: ${(html.length / 1024).toFixed(0)} КБ`);
+console.log(`contour.html: ${(html.length / 1024).toFixed(0)} KB`);
 
-// ---------- сайт с уроками: course.html, калькулятор вложен внутрь ----------
+// ---------- the lesson site: course.html, with the calculator embedded ----------
 const { readCourse } = await import('./site/course.mjs');
 const course = readCourse();
 const closeSafe = (text) => text.replaceAll('</script', '<\\/script');
@@ -50,4 +50,4 @@ const page = read('site/index.html')
   .replace('<!--CALC-->', () => closeSafe(calc))
   .replace('/*SCRIPT*/', () => read('site/site.js'));
 writeFileSync(new URL('course.html', root), page);
-console.log(`course.html: ${(page.length / 1024).toFixed(0)} КБ, уроков ${course.ru.length}`);
+console.log(`course.html: ${(page.length / 1024).toFixed(0)} KB, lessons: ${course.ru.length}`);
