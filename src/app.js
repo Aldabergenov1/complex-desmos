@@ -13,6 +13,7 @@ import { checkAnswer, checkScene } from './answers.js';
 import { Flow } from './flow.js';
 import { drawSphere } from './sphere.js';
 import { drawRelief } from './relief.js';
+import { drawSheets, lift } from './sheets.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'contour-scene';
@@ -101,7 +102,7 @@ function draw() {
   for (const it of shownPoints()) if (it.kind === 'const') { plane.dot(it.value, 5.5, '#101722', '#fff', 2); plane.tag(it.name, it.value, 10, -12); }
 
   trace.begin(dpr);
-  if (state.panel === 'image') drawImages(plotted); else if (state.panel === 'sphere') drawBall(plot && plotted); else if (state.panel === 'relief') drawLand(plot && plotted); else drawIntegral(t);
+  if (state.panel === 'image') drawImages(plotted); else if (state.panel === 'sphere') drawBall(plot && plotted); else if (state.panel === 'relief') drawLand(plot && plotted); else if (state.panel === 'sheets') drawSurface(plot && plotted); else drawIntegral(t);
 }
 
 const contoursOf = () => scene.items.filter((it) => it.contour);
@@ -112,6 +113,24 @@ function drawLand(plotted) {
   $('trace-empty').textContent = plotted ? '' : T`Включи портрет функции, и здесь появится рельеф её модуля.`;
   $('trace-title').textContent = T`Рельеф |f|, его можно вращать`;
   if (plotted) drawRelief(trace, (z) => plotted.fn([z]), state.view, turn);
+}
+
+function drawSurface(plotted) {
+  const list = contoursOf();
+  $('controls').hidden = !plotted || !list.length;
+  $('steps').parentElement.hidden = true;
+  $('trace-empty').textContent = plotted ? '' : T`Включи портрет функции, и здесь появятся все её ветви.`;
+  $('trace-title').textContent = '';
+  if (!plotted) return;
+  let surface;
+  try { surface = scene.sheets(plotted); } catch (e) { $('trace-empty').textContent = e.message; $('controls').hidden = true; return; }
+  const paths = list.map((it) => lift(surface, it.contour));
+  const height = drawSheets(trace, surface, paths, state.view, turn, state.s);
+  const round = list.length === 1 && list[0].contour.closed && paths[0].length ? paths[0] : null;
+  $('trace-title').textContent = round
+    ? T`После обхода ${list[0].name || ''}: ${show(round[0].v, 1e-6, 4)} → ${show(round.at(-1).v, 1e-6, 4)}`
+    : T`Листов: ${surface.count}, высота ${height} ${plotted.name || 'f'}`;
+  if (state.s < 1) for (const it of list) plane.dot(it.contour.at(state.s), 7, '#f97316', '#fff', 2.5);
 }
 
 // Points visible both on the plane and on the sphere: given and computed ones.
@@ -384,13 +403,13 @@ function finishDrag(cancelled) {
   if (done.kind === 'pan') save();
   requestDraw();
 }
-const lift = (cancelled) => (e) => {
+const letGo = (cancelled) => (e) => {
   fingers.delete(e.pointerId);
   if (pinch) { if (!fingers.size) { pinch = null; save(); } return; }
   finishDrag(cancelled);
 };
-over.addEventListener('pointerup', lift(false));
-over.addEventListener('pointercancel', lift(true));
+over.addEventListener('pointerup', letGo(false));
+over.addEventListener('pointercancel', letGo(true));
 over.addEventListener('pointerleave', () => { if (!drag) $('readout').textContent = ''; });
 
 over.addEventListener('wheel', (e) => {
@@ -471,7 +490,8 @@ function setField(on) {
 $('field').onclick = () => { setField(!state.field); updateRows(); requestDraw(); save(); };
 
 let spin = null;
-$('trace').addEventListener('pointerdown', (e) => { if (state.panel === 'sphere' || state.panel === 'relief') { spin = [e.clientX, e.clientY, turn.yaw, turn.tilt]; $('trace').setPointerCapture(e.pointerId); } });
+const TURNS = ['sphere', 'relief', 'sheets']; // panels with a body that can be turned
+$('trace').addEventListener('pointerdown', (e) => { if (TURNS.includes(state.panel)) { spin = [e.clientX, e.clientY, turn.yaw, turn.tilt]; $('trace').setPointerCapture(e.pointerId); } });
 $('trace').addEventListener('pointermove', (e) => {
   if (!spin) return;
   turn.yaw = spin[2] + (e.clientX - spin[0]) / 120;
@@ -506,7 +526,7 @@ function showRows(on) {
 }
 $('rows-tab').onclick = () => { showRows(true); requestDraw(); };
 function setPanel(panel) {
-  $('trace').classList.toggle('ball', panel === 'sphere' || panel === 'relief');
+  $('trace').classList.toggle('ball', TURNS.includes(panel));
   state.panel = panel;
   traceFit.scale = 0;
   for (const b of document.querySelectorAll('[data-panel]')) { b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', b.dataset.panel === panel); }
@@ -517,7 +537,7 @@ $('steps').onchange = () => { state.steps = +$('steps').value; requestDraw(); };
 
 // ---------- saving and links ----------
 
-const PANELS = ['sum', 'image', 'sphere', 'relief'];
+const PANELS = ['sum', 'image', 'sphere', 'relief', 'sheets'];
 
 function pack() {
   const index = (id) => (id === -1 ? -1 : state.rows.findIndex((r) => r.id === id));

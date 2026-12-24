@@ -159,6 +159,35 @@ vec2 czeta(vec2 s) {
   vec2 scale = cexp(s * log(2.0) - t * log(PI) + lanczosExponent(t) + vec2(y, 0.0));
   return 2.5066282746 * cmul(cmul(scale, sine), cmul(lanczosSum(t), zetaRight(t)));
 }
+vec2 rowSin(vec2 u, out bool far) { far = abs(u.y) > 20.0; return far ? vec2(1.0, 0.0) : csin(u); }
+vec2 toCell(vec2 z, inout vec2 t) {
+  if (t.y < 0.0) t = -t;
+  z -= floor(z.y / t.y + 0.5) * t;
+  return vec2(z.x - floor(z.x + 0.5), z.y);
+}
+vec2 cwp(vec2 z, vec2 t) {
+  z = toCell(z, t);
+  vec2 sum = vec2(-PI * PI / 3.0, 0.0);
+  bool far;
+  for (int n = -12; n <= 12; n++) {
+    vec2 s = rowSin(PI * (z + float(n) * t), far);
+    if (!far) sum += PI * PI * cdiv(vec2(1.0, 0.0), cmul(s, s));
+    if (n == 0) continue;
+    s = rowSin(PI * float(n) * t, far);
+    if (!far) sum -= PI * PI * cdiv(vec2(1.0, 0.0), cmul(s, s));
+  }
+  return sum;
+}
+vec2 cdwp(vec2 z, vec2 t) {
+  z = toCell(z, t);
+  vec2 sum = vec2(0.0);
+  bool far;
+  for (int n = -12; n <= 12; n++) {
+    vec2 u = PI * (z + float(n) * t), s = rowSin(u, far);
+    if (!far) sum -= 2.0 * PI * PI * PI * cdiv(ccos(u), cmul(s, cmul(s, s)));
+  }
+  return sum;
+}
 vec2 cabs(vec2 z) { return vec2(cmod(z), 0.0); }
 vec2 carg(vec2 z) { return vec2(carg1(z), 0.0); }
 vec2 cre(vec2 z) { return vec2(z.x, 0.0); }

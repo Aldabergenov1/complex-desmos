@@ -3,7 +3,7 @@
 //   int{body, varName, contour}
 //   cref{name}  contour{type, args, spans, varName}
 // spans keeps the bounds of arguments in the source text: dragging rewrites numbers there.
-import { FUNCTIONS } from './complex.js';
+import { ARITY, FUNCTIONS } from './complex.js';
 import { T, tr } from './i18n.js';
 
 export const CONSTANTS = {
@@ -202,7 +202,7 @@ class Parser {
     if (this.locals.includes(name)) return { k: 'var', name };
     if (name in CONSTANTS) return { k: 'num', v: CONSTANTS[name] };
     if (name === 'int') return this.intCall();
-    const arity = name in FUNCTIONS ? 1 : this.ctx.functions.get(name);
+    const arity = name in FUNCTIONS ? ARITY[name] || 1 : this.ctx.functions.get(name);
     if (arity !== undefined) return this.call(name, arity);
     if (this.ctx.contours.has(name)) fail(T`${name} — контур, числом его подставить нельзя`);
     if (this.ctx.vars.has(name)) return { k: 'var', name };
@@ -216,7 +216,7 @@ class Parser {
     if (this.peek() !== '(') {
       // Under an integral "f dz" means f(z) dz.
       if (this.dvars.length && arity === 1) return { k: 'call', name, args: [{ k: 'var', name: this.dvars.at(-1) }] };
-      fail(T`После ${name} нужны скобки: ${name}(z)`);
+      fail(name in ARITY ? T`${name} берёт две величины: ${name}(z, T), периоды 1 и T` : T`После ${name} нужны скобки: ${name}(z)`);
     }
     this.next();
     const args = this.args(() => this.sum()).nodes;

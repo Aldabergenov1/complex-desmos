@@ -5,6 +5,7 @@ import { CONTOUR_VAR, parse, isLiteral, isReserved, walk, CONTOUR_TYPES, ParseEr
 import { makeContour, integrate } from './contour.js';
 import { emitFunction } from './glsl.js';
 import { diff } from './diff.js';
+import { branches } from './sheets.js';
 import { T } from './i18n.js';
 
 const DEF = /^\s*(\p{L}+(?:_[\p{L}\d]+|\d+)?)\s*(?:\(([^()]*)\))?\s*=/u;
@@ -45,6 +46,8 @@ export function buildScene(rows) {
     items, byName,
     /** Shader and parameter values for the function of this row. */
     plot(item) { return emitFunction(item, byName, (name) => evaluator.constant(name)); },
+    /** Riemann surface of the function of this row. */
+    sheets(item) { return branches(item, byName, (name) => evaluator.constant(name)); },
   };
 }
 
@@ -214,7 +217,7 @@ class Evaluator {
       case 'call': {
         const args = n.args.map((a) => this.compile(a, scope));
         const builtin = C.FUNCTIONS[n.name];
-        if (builtin) return (fr) => builtin(args[0](fr));
+        if (builtin) return args.length > 1 ? (fr) => builtin(...args.map((a) => a(fr))) : (fr) => builtin(args[0](fr));
         const body = this.func(this.byName.get(n.name));
         return (fr) => body(args.map((a) => a(fr)));
       }

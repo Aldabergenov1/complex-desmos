@@ -138,7 +138,3 @@ $\displaystyle\sum\frac{\mu(n)}{n^s}=\frac1{\zeta(s)}$.
 ::: do Exactly three zeros
 Raise the upper edge of the rectangle so that there are exactly three zeros inside.
 :::
-
-## What next
-
-Riemann surfaces and elliptic functions are still ahead. The theta function connects them with this section: functions with two periods are built from it. For more about zeta see Edwards, "Riemann's Zeta Function", which begins by going through that very eight-page paper.

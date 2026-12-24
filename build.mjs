@@ -23,6 +23,9 @@ function bundle(name) {
 }
 
 bundle('app.js');
+// The tests import modules one by one; only here can a clash of names in the glued code show up.
+new Function(`'use strict';\n${parts.join('\n')}`);
+new Function(`const LESSONS = null;\n${read('site/site.js')}`);
 const html = read('index.html')
   .replace('<link rel="stylesheet" href="vendor/cmu/cmu.css">', () => `<style>\n${cmu}</style>`)
   .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${read('style.css')}</style>`)

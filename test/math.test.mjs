@@ -1,6 +1,7 @@
 // node --test test/
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { lift } from '../src/sheets.js';
 import { buildScene } from '../src/scene.js';
 import { riemannSum } from '../src/contour.js';
 import * as C from '../src/complex.js';
@@ -139,6 +140,31 @@ test('special values', () => {
   near(last('sin(asin(2+i))'), 2, 1);
   near(last('tan(atan(0.5+0.2i))'), 0.5, 0.2);
   near(last('tanh(0.3-i) - sinh(0.3-i)/cosh(0.3-i)'), 0, 0);
+});
+
+test('Weierstrass function', () => {
+  near(last('wp(0.5, i)'), 6.875185818020372, 0, 1e-10);            // Gamma(1/4)^4 / (8 pi)
+  near(last('T = 0.3+1.2i', 'z1 = 0.21+0.4i', 'wp(z1+3-2T, T) - wp(z1, T)'), 0, 0, 1e-8);
+  near(last('T = 0.3+0.4i', 'wp(0.001, T) - 10^6'), 0, 0, 1e-3);
+  const e = ['T = 0.3+1.2i', 'a = wp(1/2, T)', 'b = wp(T/2, T)', 'c = wp((1+T)/2, T)', 'z1 = 0.21+0.4i'];
+  near(last(...e, 'a+b+c'), 0, 0, 1e-9);
+  near(last(...e, 'dwp(z1, T)^2 - 4(wp(z1, T)-a)(wp(z1, T)-b)(wp(z1, T)-c)'), 0, 0, 1e-6);
+  near(last('f(z) = wp(z, i)', "f'(0.3+0.1i) - dwp(0.3+0.1i, i)"), 0, 0);
+  assert.match(last('wp(1)').error, /2/);
+});
+
+test('sheets: all branches and continuation along a contour', () => {
+  const surface = (...rows) => { const s = scene(...rows), f = s.items.find((it) => it.kind === 'func'); return [s.sheets(f), s.items.at(-1).contour]; };
+  const after = (...rows) => { const path = lift(...surface(...rows)); return [path[0].v, path.at(-1).v]; };
+  const ends = (rows, a, b) => { const [p, q] = after(...rows); assert.ok(Math.hypot(p[0] - a[0], p[1] - a[1]) + Math.hypot(q[0] - b[0], q[1] - b[1]) < 1e-9, `${rows}: ${p} -> ${q}`); };
+  assert.equal(surface('f(z) = z^(2/3)')[0].count, 3);
+  assert.equal(surface('f(z) = sqrt(z) + 1/sqrt(z)')[0].count, 2);
+  assert.equal(surface('f(z) = z^2')[0].count, 1);
+  ends(['f(z) = sqrt(z)', 'circle(0, 1)'], [1, 0], [-1, 0]);
+  ends(['f(z) = sqrt(z)', 'circle(0, 1, 2)'], [1, 0], [1, 0]);
+  ends(['f(z) = ln(z)', 'circle(0, 1)'], [0, 0], [0, 2 * PI]);
+  ends(['f(z) = sqrt(z^2-1)', 'circle(0, 2)'], [Math.sqrt(3), 0], [Math.sqrt(3), 0]);
+  ends(['f(z) = sqrt(z^2-1)', 'circle(1, 1)'], [Math.sqrt(3), 0], [-Math.sqrt(3), 0]);
 });
 
 test('derivative', () => {

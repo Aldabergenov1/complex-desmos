@@ -37,7 +37,7 @@
       <tr><td><code>f'(z)</code></td><td>производная своей функции</td></tr>
       <tr><td><code>I = ∮_γ f dz</code></td><td>интеграл; без символов <code>int(f, γ)</code></td></tr>
     </table>
-    <p>Функции: exp ln sqrt sin cos tan sinh cosh tanh asin acos atan gamma zeta abs arg re im conj. Константы: i e π. Ветви главные, <code>1/2z</code> читается как <code>(1/2)·z</code>.</p>
+    <p>Функции: exp ln sqrt sin cos tan sinh cosh tanh asin acos atan gamma zeta abs arg re im conj, wp(z, T) с периодами 1 и T. Константы: i e π. Ветви главные, <code>1/2z</code> читается как <code>(1/2)·z</code>.</p>
   </details>
 </aside>
 
@@ -64,7 +64,7 @@
 
 <section class="trace">
   <div class="panels" role="radiogroup" aria-label="Что показывать">
-    <button id="rows-tab">Формулы</button><button data-panel="sum">Интеграл</button><button data-panel="image" title="Куда функция увела контуры">Образ</button><button data-panel="sphere">Сфера</button><button data-panel="relief" title="Высота равна |f|">Рельеф</button>
+    <button id="rows-tab">Формулы</button><button data-panel="sum">Интеграл</button><button data-panel="image" title="Куда функция увела контуры">Образ</button><button data-panel="sphere">Сфера</button><button data-panel="relief" title="Высота равна |f|">Рельеф</button><button data-panel="sheets" title="Все ветви многозначной функции сразу">Листы</button>
   </div>
   <h2 id="trace-title" data-raw></h2>
   <div class="trace-canvas"><canvas id="trace"></canvas><p id="trace-empty" data-raw></p></div>

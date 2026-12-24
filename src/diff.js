@@ -56,6 +56,7 @@ export function diff(n, x) {
     case 'call': {
       const [u] = n.args;
       if (NOT_ANALYTIC.has(n.name)) throw new Error(T`${n.name} не имеет комплексной производной`);
+      if (n.name === 'wp' && !depends(n.args[1], x)) return op('*', { k: 'call', name: 'dwp', args: n.args }, diff(u, x));
       if (['gamma', 'zeta'].includes(n.name) || n.args.length !== 1) throw new Error(T`Производную ${n.name} я не умею брать`);
       return op('*', RULES[n.name] ? RULES[n.name](u) : call(`${n.name}'`, u), diff(u, x));
     }

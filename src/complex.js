@@ -113,8 +113,29 @@ export function zeta(s) {
   return sum;
 }
 
+/** Sum over the rows of the lattice 1, T of term(pi (z + n T)); z is first moved next to zero by a period. */
+function latticeRows(z, T, term) {
+  if (T[1] === 0) return [NaN, NaN];
+  const t = T[1] < 0 ? neg(T) : T, m = Math.round(z[1] / t[1]);
+  let w = sub(z, [m * t[0], m * t[1]]);
+  w = [w[0] - Math.round(w[0]), w[1]];
+  let sum = [0, 0];
+  for (let n = 0; Math.PI * (n - 0.5) * t[1] < 20 && n < 200; n++) {
+    for (const k of n ? [n, -n] : [0]) sum = add(sum, term([Math.PI * (w[0] + k * t[0]), Math.PI * (w[1] + k * t[1])], [Math.PI * k * t[0], Math.PI * k * t[1]], k));
+  }
+  return sum;
+}
+const inverseSquare = (u) => { const s = sin(u); return div([Math.PI ** 2, 0], mul(s, s)); };
+
+/** Weierstrass function with periods 1 and T, and its derivative in z. */
+export const wp = (z, T) => latticeRows(z, T, (u, at, k) => sub(inverseSquare(u), k ? inverseSquare(at) : [Math.PI ** 2 / 3, 0]));
+export const dwp = (z, T) => latticeRows(z, T, (u) => { const s = sin(u); return div(mul([-2 * Math.PI ** 3, 0], cos(u)), mul(s, mul(s, s))); });
+
+/** Number of arguments where it is not one. */
+export const ARITY = { wp: 2, dwp: 2 };
+
 export const FUNCTIONS = {
-  exp, ln, log: ln, sqrt, sin, cos, tan, sinh, cosh, tanh, asin, acos, atan, gamma, zeta,
+  exp, ln, log: ln, sqrt, sin, cos, tan, sinh, cosh, tanh, asin, acos, atan, gamma, zeta, wp, dwp,
   abs: (z) => [modulus(z), 0],
   arg: (z) => [phase(z), 0],
   re: (z) => [z[0], 0],

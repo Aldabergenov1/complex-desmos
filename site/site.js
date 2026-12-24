@@ -6,7 +6,7 @@ const TEXT = {
   ru: {
     brand: 'Контур', map: 'Дорожная карта', mapShort: 'Карта', calc: 'Калькулятор', lesson: (n) => `Урок ${n}`,
     heading: 'Основы ТФКП за один обход', site: 'Контур: основы ТФКП',
-    intro: 'Сорок девять уроков: от умножения точек плоскости до вычетов, геометрии Лобачевского, критерия Найквиста и простых чисел. Многие объяснения опираются на книгу Тристана Нидэма Visual Complex Analysis. Нужны производные, интегралы и немного терпения. Рядом с текстом открыт калькулятор, в нём можно всё потрогать, а в конце каждого урока есть задачи.',
+    intro: 'Пятьдесят три урока: от умножения точек плоскости до вычетов, геометрии Лобачевского, критерия Найквиста, простых чисел и эллиптических кривых. Многие объяснения опираются на книгу Тристана Нидэма Visual Complex Analysis. Нужны производные, интегралы и немного терпения. Рядом с текстом открыт калькулятор, в нём можно всё потрогать, а в конце каждого урока есть задачи.',
     start: 'Начать', resume: 'Продолжить', repeat: 'Повторить', passed: (n, all) => `Пройдено ${n}\u00a0из\u00a0${all}`, done: 'пройден',
     where: (n, all, stage) => `Урок ${n} из ${all}. ${stage}`, contents: 'В этом уроке', ring: 'Уроки на контуре вокруг нуля',
     show: 'Показать', check: 'Проверить', again: 'Ещё раз', solution: 'Показать решение', task: (n) => `Задача ${n}`,
@@ -20,7 +20,7 @@ const TEXT = {
   en: {
     brand: 'Contour', map: 'Roadmap', mapShort: 'Map', calc: 'Calculator', lesson: (n) => `Lesson ${n}`,
     heading: 'Complex analysis in one loop', site: 'Contour: basics of complex analysis',
-    intro: 'Forty-nine lessons, from multiplying points of the plane to residues, hyperbolic geometry, the Nyquist criterion and prime numbers. Many explanations draw on Tristan Needham\'s Visual Complex Analysis. You need derivatives, integrals and some patience. A calculator sits next to the text so you can try everything, and every lesson ends with problems.',
+    intro: 'Fifty-three lessons, from multiplying points of the plane to residues, hyperbolic geometry, the Nyquist criterion, prime numbers and elliptic curves. Many explanations draw on Tristan Needham\'s Visual Complex Analysis. You need derivatives, integrals and some patience. A calculator sits next to the text so you can try everything, and every lesson ends with problems.',
     start: 'Start', resume: 'Continue', repeat: 'Review', passed: (n, all) => `Done: ${n}\u00a0of\u00a0${all}`, done: 'done',
     where: (n, all, stage) => `Lesson ${n} of ${all}. ${stage}`, contents: 'In this lesson', ring: 'Lessons on a contour around zero',
     show: 'Show', check: 'Check', again: 'Try again', solution: 'Show the solution', task: (n) => `Problem ${n}`,

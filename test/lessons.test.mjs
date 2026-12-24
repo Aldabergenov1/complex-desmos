@@ -16,7 +16,7 @@ const scene = (rows) => buildScene(rows.map((r, id) => ({ id, text: text(r) })))
 const close = (v, w, msg, eps = 1e-7) => assert.ok(v && Math.hypot(v[0] - w[0], v[1] - w[1]) < eps, `${msg}: ${v} instead of ${w}`);
 const last = (...rows) => { const it = scene(rows).items.at(-1); assert.equal(it.error, undefined, `${rows}: ${it.error}`); return it; };
 
-const BEYOND = new Set(['laplace', 'inverse-laplace', 'transfer', 'nyquist', 'gamma', 'zeta', 'functional-equation', 'primes']); // topics the book does not cover
+const BEYOND = new Set(['laplace', 'inverse-laplace', 'transfer', 'nyquist', 'gamma', 'zeta', 'functional-equation', 'primes', 'riemann-surfaces', 'two-periods', 'weierstrass', 'elliptic-curves']); // topics the book does not cover
 
 ru.forEach((lesson, k) => {
   test(lesson.title, () => {
@@ -26,7 +26,8 @@ ru.forEach((lesson, k) => {
         assert.equal(it.error, undefined, `${s.title}: ${it.text}: ${it.error}`);
         if (it.kind === 'func' && it.params.length === 1) built.plot(it);
       }
-      if (['image', 'relief'].includes(s.scene.panel)) assert.notEqual(s.scene.plot, -1, `${s.title}: the panel needs a visible portrait`);
+      if (s.scene.panel === 'sheets') assert.ok(built.sheets(built.items[s.scene.plot ?? 0]).count > 1, `${s.title}: one sheet only`);
+      if (['image', 'relief', 'sheets'].includes(s.scene.panel)) assert.notEqual(s.scene.plot, -1, `${s.title}: the panel needs a visible portrait`);
       for (const [name, v] of Object.entries(s.expect || {})) close(built.byName.get(name).value, v, `${s.title}, ${name}`);
       if (s.expectSame) close(built.items[s.expectSame[0]].value, built.items[s.expectSame[1]].value, s.title);
       if (s.expectRow) close(built.items[s.expectRow[0]].value, s.expectRow.slice(1), s.title);
@@ -76,7 +77,7 @@ test('calculator tasks are solvable', () => {
     curvature: ['q = 1'], continuation: ['c = 1-i'], maximum: ['p = exp(πi/4)'],
     'clever-contours': ['u = π/2'], 'series-sums': ['γ = circle(1.5, 0.8)'], coefficients: ['r = 5'],
     antiderivative: ['b = 0+1i'], multipoles: ['k = -2'], index: ['γ = circle(0, 2)'],
-    'vector-field': ['γ = circle(-1, 0.5)'], flows: ['k = 2'], harmonic: ['k = -3'], gamma: ['x = 1.4616'], zeta: ['s = 1.7286'], 'functional-equation': ['w = 14.1347'], primes: ['T = 27'], laplace: ['p = 0+1i'], 'inverse-laplace': ['p = -1/π+2i'], transfer: ['k = ln(20)/sqrt(π^2+ln(20)^2)'], nyquist: ['k = 18'], 'sphere-geometry': ['b = exp(πi/3)'], rotations: ['p = (1+i)/(1+sqrt(3))'], 'hyperbolic-plane': ['c = 1.5'], 'hyperbolic-motions': ['R = sqrt(2-sqrt(3))'], images: ['k = 2.2sin(0.3)'], dirichlet: ['a = i(1+sqrt(2))'], 'riemann-map': ['p = (2.32-sqrt(1.3824))/2'], 'real-integrals': ['f(z) = 1/(z^2+4z+5)'],
+    'vector-field': ['γ = circle(-1, 0.5)'], flows: ['k = 2'], harmonic: ['k = -3'], 'riemann-surfaces': ['γ = circle(0, 2)'], 'two-periods': ['a = 2'], weierstrass: ['T = 0+1i'], 'elliptic-curves': ['p = 1.18799'], gamma: ['x = 1.4616'], zeta: ['s = 1.7286'], 'functional-equation': ['w = 14.1347'], primes: ['T = 27'], laplace: ['p = 0+1i'], 'inverse-laplace': ['p = -1/π+2i'], transfer: ['k = ln(20)/sqrt(π^2+ln(20)^2)'], nyquist: ['k = 18'], 'sphere-geometry': ['b = exp(πi/3)'], rotations: ['p = (1+i)/(1+sqrt(3))'], 'hyperbolic-plane': ['c = 1.5'], 'hyperbolic-motions': ['R = sqrt(2-sqrt(3))'], images: ['k = 2.2sin(0.3)'], dirichlet: ['a = i(1+sqrt(2))'], 'riemann-map': ['p = (2.32-sqrt(1.3824))/2'], 'real-integrals': ['f(z) = 1/(z^2+4z+5)'],
   };
   for (const lesson of ru) {
     const tasks = lesson.scenes.filter((s) => s.checks);
@@ -150,6 +151,9 @@ test('claims made in the experiments', () => {
   zero('q = (1+sqrt(5))/2', '(q^10-(-1/q)^10)/sqrt(5) - 55');
   close(last('a = 1', 'sums(exp(i n a)/n, 1, 500)').contour.end, last('-ln(1-exp(i))').value, 'logarithm', 4e-3);
   zero('γ = circle(i, 0.5)', '-2∮_γ π cos(πz)/(sin(πz)(z^2+1)) dz/(2πi) - π cosh(π)/sinh(π)');
+  // Addition on an elliptic curve is addition of parameters; a chord gives a third point of the curve
+  zero('T = 0.3+1.2i', 'u = 0.2+0.3i', 'v = 0.45+0.15i', 'wp(u+v, T) - ((dwp(u,T)-dwp(v,T))/(wp(u,T)-wp(v,T)))^2/4 + wp(u,T) + wp(v,T)');
+  zero('r = -1.324717957244746', 'X(s) = r+s^2', 'Y(s) = s sqrt(X(s)^2 + r X(s) + r^2 - 1)', 'p = 0.6', 'q = 1.4', 'm = (Y(q)-Y(p))/(X(q)-X(p))', 'x = m^2-X(p)-X(q)', 'y = m(X(p)-x)-Y(p)', 'y^2 - x^3 + x - 1');
   // Reflection formulas of gamma and zeta, the explicit formula at x = 12 with ten zeros
   zero('q = 0.3+0.4i', 'gamma(q) gamma(1-q) - π/sin(π q)');
   zero('L(z) = π^(-z/2) gamma(z/2) zeta(z)', 'p = 0.3+5i', 'L(p) - L(1-p)');
