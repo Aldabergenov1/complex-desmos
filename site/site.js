@@ -1,37 +1,9 @@
-'use strict';
 // Pages: #  roadmap,  #lesson/<id>  lesson,  #calc  or  #calc/<scene>  calculator.
-// LESSONS: { ru: [{ id, title, stage, short, tasks }], en: […] }, the texts are in <script type="text/html">.
+// The build puts next to this script: LESSONS: { ru: [{ id, title, stage, short, tasks }], en: […] }, the lesson texts
+// in <script type="text/html">, and katex.
 
-const TEXT = {
-  ru: {
-    brand: 'Контур', map: 'Дорожная карта', mapShort: 'Карта', calc: 'Калькулятор', lesson: (n) => `Урок ${n}`,
-    heading: 'Основы ТФКП за один обход', site: 'Контур: основы ТФКП',
-    intro: 'Пятьдесят три урока: от умножения точек плоскости до вычетов, геометрии Лобачевского, критерия Найквиста, простых чисел и эллиптических кривых. Многие объяснения опираются на книгу Тристана Нидэма Visual Complex Analysis. Нужны производные, интегралы и немного терпения. Рядом с текстом открыт калькулятор, в нём можно всё потрогать, а в конце каждого урока есть задачи.',
-    start: 'Начать', resume: 'Продолжить', repeat: 'Повторить', passed: (n, all) => `Пройдено ${n}\u00a0из\u00a0${all}`, done: 'пройден',
-    where: (n, all, stage) => `Урок ${n} из ${all}. ${stage}`, contents: 'В этом уроке', ring: 'Уроки на контуре вокруг нуля',
-    show: 'Показать', check: 'Проверить', again: 'Ещё раз', solution: 'Показать решение', task: (n) => `Задача ${n}`,
-    right: 'Верно.', wrong: 'Пока нет.', readAs: (v) => `Прочитано как ${v}.`, solved: 'решена',
-    open: 'Сцена открыта. Теперь добейся условия и проверь ещё раз.', notYet: 'Условие пока не выполнено.',
-    placeholder: 'например 2πi или 1/2', placeholderF: (v) => `формула от ${v}`, tasks: (n, all) => `Решено задач: ${n} из ${all}`,
-    mark: 'Отметить пройденным', unmark: 'Снять отметку', prev: 'Назад', next: (t) => `Дальше: ${t}`, toMap: 'К дорожной карте',
-    theme: 'Тёмная или светлая тема', language: 'English version', unfold: 'Развернуть калькулятор', fold: 'Свернуть калькулятор', full: 'На весь экран', half: 'На половину экрана', answer: 'Ответ', guess: 'Сначала угадай', reply: 'Показать ответ',
-    book: (s) => `Подробнее у Нидэма, Visual Complex Analysis: §${s}`,
-  },
-  en: {
-    brand: 'Contour', map: 'Roadmap', mapShort: 'Map', calc: 'Calculator', lesson: (n) => `Lesson ${n}`,
-    heading: 'Complex analysis in one loop', site: 'Contour: basics of complex analysis',
-    intro: 'Fifty-three lessons, from multiplying points of the plane to residues, hyperbolic geometry, the Nyquist criterion, prime numbers and elliptic curves. Many explanations draw on Tristan Needham\'s Visual Complex Analysis. You need derivatives, integrals and some patience. A calculator sits next to the text so you can try everything, and every lesson ends with problems.',
-    start: 'Start', resume: 'Continue', repeat: 'Review', passed: (n, all) => `Done: ${n}\u00a0of\u00a0${all}`, done: 'done',
-    where: (n, all, stage) => `Lesson ${n} of ${all}. ${stage}`, contents: 'In this lesson', ring: 'Lessons on a contour around zero',
-    show: 'Show', check: 'Check', again: 'Try again', solution: 'Show the solution', task: (n) => `Problem ${n}`,
-    right: 'Correct.', wrong: 'Not yet.', readAs: (v) => `Read as ${v}.`, solved: 'solved',
-    open: 'The scene is open. Now reach the goal and check again.', notYet: 'The condition is not met yet.',
-    placeholder: 'for example 2πi or 1/2', placeholderF: (v) => `a formula in ${v}`, tasks: (n, all) => `Problems solved: ${n} of ${all}`,
-    mark: 'Mark as done', unmark: 'Remove the mark', prev: 'Back', next: (t) => `Next: ${t}`, toMap: 'To the roadmap',
-    theme: 'Dark or light theme', language: 'Русская версия', unfold: 'Unfold the calculator', fold: 'Fold the calculator', full: 'Full screen', half: 'Half of the screen', answer: 'Answer', guess: 'Guess first', reply: 'Show the answer',
-    book: (s) => `More in Needham, Visual Complex Analysis: §${s}`,
-  },
-};
+import { TEXT } from './text.js';
+import { createSheet } from './sheet.js';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -73,107 +45,38 @@ function calculator() {
   return calcReady;
 }
 
-async function loadScene(block) {
+// On a phone the calculator lies in a folding sheet. A folded one does not load scenes: the last one waits in `waiting`.
+const narrow = matchMedia('(max-width: 1000px)');
+let waiting = null;
+
+const sheet = createSheet((folded) => {
+  if (!folded) loadWaiting();
+  sleepOrWake();
+});
+const hidden = () => narrow.matches && sheet.folded && document.body.dataset.page === 'lesson';
+const sleepOrWake = () => calcReady?.then((calc) => calc.sleep(hidden()));
+
+async function loadWaiting() {
+  const block = waiting;
   waiting = null;
+  if (!block) return;
   const calc = await calculator();
   if (block.classList.contains('on')) calc.lesson(JSON.parse(block.dataset.scene));
 }
 
-/** asked: the reader pressed a button. Otherwise a folded calculator stays folded and loads the scene when opened. */
-function showScene(block, asked = false) {
+/** Makes the scene of the block current. asked: the reader pressed a button, so a folded sheet opens. */
+async function showScene(block, asked = false) {
   for (const b of document.querySelectorAll('[data-scene].on')) b.classList.remove('on');
   block.classList.add('on');
   $('sheet-title').textContent = block.querySelector('h3')?.textContent || t().calc;
   waiting = block;
-  if (narrow.matches && sheet === 'min') {
-    if (!asked) return null;
-    setSheet('half');
-  }
-  if (asked && narrow.matches) block.scrollIntoView({ block: 'start' });
-  return waiting ? loadScene(block) : calcReady;
+  if (asked && narrow.matches) { sheet.open(); block.scrollIntoView({ block: 'start' }); }
+  if (!hidden()) await loadWaiting();
 }
 
-// ---------- calculator on a phone: a sheet at the bottom that folds into a strip ----------
-
-const narrow = matchMedia('(max-width: 1000px)');
-const STRIP = 48, HEADER = 52;
-let sheet = 'min', waiting = null;
-
-const low = () => window.innerHeight < 520; // a phone on its side: half a screen is of no use
-const heightOf = (state) => (state === 'min' ? STRIP : state === 'half' && !low() ? Math.round(window.innerHeight * 0.58) : window.innerHeight - HEADER);
-
-// The height changes at once and the sheet slides by transform: resizing it frame by frame would redraw the portrait each time.
-let slide = null;
-function slideFrom(before) {
-  const box = $('calc'), after = box.offsetHeight, gap = after - before;
-  if (!narrow.matches || document.body.dataset.page !== 'lesson' || Math.abs(gap) < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  if (gap < 0) { box.style.height = `${before}px`; document.body.classList.add('folding'); }
-  const moves = gap > 0 ? [`translateY(${gap}px)`, 'none'] : ['none', `translateY(${-gap}px)`];
-  const now = box.animate(moves.map((transform) => ({ transform })), { duration: 260, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'forwards' });
-  slide = now;
-  // The end state is held until the height catches up; the timer covers pages in the background, which get no frames.
-  const done = () => { if (slide === now) settle(); };
-  now.onfinish = done;
-  setTimeout(done, 400);
-}
-function settle() { slide?.cancel(); slide = null; $('calc').style.height = ''; document.body.classList.remove('folding'); }
-
-function setSheet(state) {
-  const before = $('calc').offsetHeight;
-  settle();
-  sheet = state === 'half' && low() ? 'full' : state;
-  document.body.dataset.sheet = sheet;
-  slideFrom(before);
-  $('sheet-toggle').setAttribute('aria-expanded', sheet !== 'min');
-  $('sheet-toggle').title = sheet === 'min' ? t().unfold : t().fold;
-  $('sheet-size').title = sheet === 'full' ? t().half : t().full;
-  $('sheet-size').setAttribute('aria-label', $('sheet-size').title);
-  $('sheet-size').hidden = low();
-  if (waiting && (sheet !== 'min' || !narrow.matches)) loadScene(waiting);
-}
-const fold = () => setSheet(sheet === 'min' ? 'half' : 'min');
-$('sheet-size').onclick = () => setSheet(sheet === 'full' ? 'half' : 'full');
-$('sheet-toggle').onclick = (e) => { if (e.detail === 0) fold(); }; // keyboard; taps are handled below together with dragging
-
-let pull = null;
-$('sheet').addEventListener('pointerdown', (e) => {
-  if (e.button !== 0 || e.target.closest('#sheet-size')) return;
-  $('sheet').setPointerCapture(e.pointerId);
-  settle();
-  pull = { y: e.clientY, height: $('calc').offsetHeight, moved: false, last: e.clientY, time: e.timeStamp, speed: 0 };
-});
-$('sheet').addEventListener('pointermove', (e) => {
-  if (!pull) return;
-  if (!pull.moved && Math.abs(e.clientY - pull.y) < 6) return;
-  if (!pull.moved) { pull.moved = true; document.body.classList.add('pulling'); if (waiting) loadScene(waiting); }
-  if (e.timeStamp > pull.time) pull.speed = (pull.last - e.clientY) / (e.timeStamp - pull.time);
-  pull.last = e.clientY; pull.time = e.timeStamp;
-  $('calc').style.height = `${Math.max(STRIP, Math.min(heightOf('full'), pull.height + pull.y - e.clientY))}px`;
-});
-function release(e) {
-  if (!pull) return;
-  const { moved, speed } = pull, height = $('calc').offsetHeight;
-  pull = null;
-  document.body.classList.remove('pulling');
-  if (e.type === 'pointercancel') { setSheet(sheet); return; }
-  if (!moved) { fold(); return; }
-  const states = low() ? ['min', 'full'] : ['min', 'half', 'full'];
-  const flick = Math.abs(speed) > 0.45 && states.filter((s) => (speed > 0 ? heightOf(s) > height : heightOf(s) < height));
-  setSheet(flick && flick.length ? flick.at(speed > 0 ? 0 : -1) : states.reduce((a, b) => (Math.abs(heightOf(b) - height) < Math.abs(heightOf(a) - height) ? b : a)));
-}
-$('sheet').addEventListener('pointerup', release);
-$('sheet').addEventListener('pointercancel', release);
-
-narrow.addEventListener('change', () => setSheet('min'));
-window.addEventListener('resize', () => { if (narrow.matches && sheet !== 'min' && !pull) { setSheet(sheet); settle(); } });
+narrow.addEventListener('change', () => { sheet.fold(); if (!hidden()) loadWaiting(); sleepOrWake(); });
 // Typing an answer needs the text, not the calculator: together with the keyboard they do not fit.
-$('text').addEventListener('focusin', (e) => { if (e.target.matches('input') && narrow.matches && sheet !== 'min') setSheet('min'); });
-// Safari does not shrink the page for the keyboard, so the sheet is lifted above it by hand.
-window.visualViewport?.addEventListener('resize', () => {
-  const v = window.visualViewport, hidden = window.innerHeight - v.height - v.offsetTop;
-  const typing = document.activeElement?.tagName === 'IFRAME' && v.scale === 1 && hidden > 80;
-  document.documentElement.style.setProperty('--keyboard', typing ? `${Math.round(hidden)}px` : '0px');
-});
+$('text').addEventListener('focusin', (e) => { if (e.target.matches('input') && narrow.matches) sheet.fold(); });
 
 // ---------- roadmap ----------
 
@@ -238,7 +141,13 @@ function verdict(box, kind, ...content) {
   box.replaceChildren(...content);
   box.hidden = false;
 }
-const html = (text) => el('span', { innerHTML: text });
+const html = (text) => typeset(el('span', { innerHTML: text }));
+
+/** Renders the formulas that site/markdown.mjs left as TeX. */
+function typeset(root) {
+  for (const node of root.querySelectorAll('.tex')) katex.render(node.textContent, node, { displayMode: node.classList.contains('display'), strict: false });
+  return root;
+}
 
 const setup = {
   // One choice per attempt: after an answer the options are locked until "Try again" is pressed.
@@ -308,7 +217,7 @@ const setup = {
 
 function openLesson(id) {
   const list = lessons(), k = list.findIndex((l) => l.id === id), lesson = list[k];
-  const article = el('article', { innerHTML: document.querySelector(`script[data-lang="${lang}"][data-id="${id}"]`).textContent });
+  const article = typeset(el('article', { innerHTML: document.querySelector(`script[data-lang="${lang}"][data-id="${id}"]`).textContent }));
   const count = el('p', { className: 'count' });
   const mark = button('', 'mark-done', () => { if (marked.has(id)) marked.delete(id); else marked.add(id); progress(); });
 
@@ -353,7 +262,7 @@ function openLesson(id) {
   article.append(end);
   progress();
   $('text').replaceChildren(article);
-  waiting = null; setSheet('min');
+  sheet.fold();
   showScene(article.querySelector('[data-scene]'));
 }
 
@@ -373,6 +282,7 @@ function applySettings() {
   $('theme').textContent = '◐';
   $('theme').title = t().theme;
   $('theme').setAttribute('aria-label', t().theme);
+  sheet.translate(t());
   calcReady?.then((kontur) => { kontur.lang(lang); kontur.theme(theme); });
 }
 
@@ -389,6 +299,7 @@ async function route(sameSpot) {
   const known = page === 'lesson' && lessons().some((l) => l.id === arg);
   const name = known ? 'lesson' : page === 'calc' ? 'calc' : 'map';
   document.body.dataset.page = name;
+  sleepOrWake();
   if (known) { lastLesson = arg; store.set('contour-last', arg); }
   const n = Math.max(0, lessons().findIndex((l) => l.id === lastLesson));
   $('tab-lesson').href = `#lesson/${lessons()[n].id}`;

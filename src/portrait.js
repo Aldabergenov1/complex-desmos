@@ -39,16 +39,22 @@ void main() {
 }`;
 
 export class Portrait {
-  constructor(canvas) {
+  /** onRestore is called when the picture has to be drawn again: a phone takes the GPU away from pages now and then. */
+  constructor(canvas, onRestore) {
     this.canvas = canvas;
-    this.gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true });
-    this.programs = new Map();
+    this.gl = canvas.getContext('webgl2', { antialias: false });
     if (!this.gl) return;
+    this.prepare();
+    canvas.addEventListener('webglcontextlost', (e) => e.preventDefault()); // otherwise it is never given back
+    canvas.addEventListener('webglcontextrestored', () => { this.prepare(); onRestore(); });
+  }
+
+  /** Everything stored on the GPU: at the start and after every loss. */
+  prepare() {
     const gl = this.gl;
+    this.programs = new Map();
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
-    canvas.addEventListener('webglcontextrestored', () => location.reload());
   }
 
   program(source) {
@@ -84,6 +90,7 @@ export class Portrait {
   draw(plot, view, mode, dpr) {
     const gl = this.gl;
     if (!gl) throw new Error(T`Нужен браузер с WebGL2`);
+    if (gl.isContextLost()) return;
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.clearColor(...colors.empty, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);

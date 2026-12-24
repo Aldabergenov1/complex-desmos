@@ -211,3 +211,9 @@ test('every interface string has a translation', () => {
   const texts = [...page.matchAll(/>([^<>]+)</g), ...page.matchAll(/(?:title|aria-label)="([^"]+)"/g)].map((m) => m[1].trim());
   for (const s of texts) if (/[А-Яа-я]/.test(s)) assert.ok(s in EN, `index.html: ${s}`);
 });
+
+test('formulas are sent to the browser as TeX: ready-made ones weigh 18 MB, and phones close such a page', () => {
+  const pages = [...ru, ...en].map((l) => l.html);
+  assert.ok(pages.every((html) => html.includes('class="tex"') && !html.includes('class="katex"')));
+  assert.ok(pages.join('').length < 3e6);
+});

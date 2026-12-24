@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lift } from '../src/sheets.js';
+import { Portrait } from '../src/portrait.js';
 import { buildScene } from '../src/scene.js';
 import { riemannSum } from '../src/contour.js';
 import * as C from '../src/complex.js';
@@ -197,4 +198,21 @@ test('shader: parameters go to uniforms', () => {
   const pa = a.plot(a.items[0]), pb = b.plot(b.items[0]);
   assert.equal(pa.source, pb.source);
   assert.deepEqual(pb.uniforms[0].value, [3, 0]);
+});
+
+test('portrait survives the loss of the GPU without a reload', () => {
+  let lost = false, compiled = 0, drawn = 0, asked = 0;
+  const known = { isContextLost: () => lost, createProgram: () => { compiled++; return {}; }, getProgramParameter: () => !lost, drawArrays: () => { drawn++; } };
+  const gl = new Proxy({}, { get: (_, name) => known[name] ?? (() => ({})) });
+  const canvas = Object.assign(new EventTarget(), { width: 10, height: 10, getContext: () => gl });
+  const portrait = new Portrait(canvas, () => { asked++; });
+  const s = scene('f(z) = z^2'), plot = s.plot(s.items[0]), draw = () => portrait.draw(plot, { x: 0, y: 0, scale: 1 }, 1, 1);
+  draw(); draw();
+  assert.deepEqual([compiled, drawn], [1, 2]);
+  const loss = new Event('webglcontextlost', { cancelable: true });
+  lost = true; canvas.dispatchEvent(loss); draw();
+  assert.ok(loss.defaultPrevented);
+  assert.deepEqual([compiled, drawn], [1, 2]);
+  lost = false; canvas.dispatchEvent(new Event('webglcontextrestored')); draw();
+  assert.deepEqual([asked, compiled, drawn], [1, 2, 3]);
 });

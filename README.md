@@ -73,10 +73,11 @@ The sources are ES modules, so `index.html` opens only through a server (`python
 | `src/i18n.js`, `src/theme.js` | interface dictionary, canvas colors |
 | `src/answers.js` | checking answers to problems |
 | `src/diff.js` | symbolic derivative |
+| `src/panels.js` | the second plane: one entry per tab |
 | `src/flow.js`, `src/sphere.js`, `src/relief.js`, `src/sheets.js` | Pólya field, Riemann sphere, relief, Riemann surfaces |
 | `lessons/en/`, `lessons/ru/` | lesson texts, ordered by the number in the file name |
 | `site/` | the course page and the lesson-to-HTML converter |
-| `vendor/katex/` | KaTeX (MIT), used only at build time |
+| `vendor/katex/` | KaTeX (MIT): checks the formulas at build time, renders the open lesson in the browser |
 
 Interface strings in the code are in Russian because they serve as dictionary keys: `src/i18n.js` maps them to English,
 and a test checks that none is missing.

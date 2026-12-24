@@ -15,11 +15,13 @@ export class Flow {
   /** f = null switches the field off. Called on every redraw of the plane. */
   show(f, dpr) {
     this.f = f; this.dpr = dpr;
-    if (!f) { cancelAnimationFrame(this.frame); this.frame = 0; this.particles = []; this.clear(); return; }
+    if (!f) { this.stop(); this.particles = []; this.clear(); return; }
     this.measure();
     this.paint(0);
     if (!this.frame && !this.still) this.start();
   }
+
+  stop() { cancelAnimationFrame(this.frame); this.frame = 0; }
 
   /** New scene: trails of the previous field are no longer needed. */
   reset() { this.particles = []; }

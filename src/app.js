@@ -1,8 +1,7 @@
 // State, rows, mouse. Data flows one way: state.rows -> buildScene -> drawing.
 import { buildScene } from './scene.js';
-import { riemannSum } from './contour.js';
 import { Portrait } from './portrait.js';
-import { Plane, drawContour, drawCross, drawImage, drawTrace, fitTrace, imageBounds, imageOf, niceStep } from './draw.js';
+import { Plane, drawContour, drawCross, niceStep } from './draw.js';
 import { applyDrag, digitsFor, handles, hit, simplify } from './edit.js';
 import { round, show, showPi, write } from './format.js';
 import { modulus, sub } from './complex.js';
@@ -11,9 +10,7 @@ import { T, getLang, setLang, tr, translatePage } from './i18n.js';
 import { applyTheme, colors, systemTheme } from './theme.js';
 import { checkAnswer, checkScene } from './answers.js';
 import { Flow } from './flow.js';
-import { drawSphere } from './sphere.js';
-import { drawRelief } from './relief.js';
-import { drawSheets, lift } from './sheets.js';
+import { PANELS } from './panels.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'contour-scene';
@@ -24,8 +21,10 @@ const state = { rows: [], view: { x: 0, y: 0, size: 2.5 }, mode: 1, plotId: null
 const turn = { yaw: -0.5, tilt: 0.35 };
 let persist = true, compact = false;
 let scene, grips = [], plotError = null, draft = null, playing = 0;
+let walk = []; // contours along which the slider s runs on the open panel
+let asleep = false; // folded on a phone: nothing is drawn or animated
 
-const portrait = new Portrait($('gl'));
+const portrait = new Portrait($('gl'), () => requestDraw());
 const plane = new Plane($('over'));
 const trace = new Plane($('trace'));
 const traceFit = { scale: 0 };
@@ -70,6 +69,7 @@ function fitCanvas(canvas, target) {
 }
 
 function draw() {
+  if (asleep) return;
   const dpr = density();
   // In a lesson the second plane is visible only when it has something to show.
   document.documentElement.classList.toggle('no-panel', compact && state.panel === 'sum' && !activeTrace());
@@ -102,87 +102,22 @@ function draw() {
   for (const it of shownPoints()) if (it.kind === 'const') { plane.dot(it.value, 5.5, '#101722', '#fff', 2); plane.tag(it.name, it.value, 10, -12); }
 
   trace.begin(dpr);
-  if (state.panel === 'image') drawImages(plotted); else if (state.panel === 'sphere') drawBall(plot && plotted); else if (state.panel === 'relief') drawLand(plot && plotted); else if (state.panel === 'sheets') drawSurface(plot && plotted); else drawIntegral(t);
-}
-
-const contoursOf = () => scene.items.filter((it) => it.contour);
-const canPlay = () => (state.panel === 'relief' ? false : state.panel !== 'sum' ? contoursOf().length > 0 : Boolean(activeTrace()));
-
-function drawLand(plotted) {
-  $('controls').hidden = true;
-  $('trace-empty').textContent = plotted ? '' : T`Включи портрет функции, и здесь появится рельеф её модуля.`;
-  $('trace-title').textContent = T`Рельеф |f|, его можно вращать`;
-  if (plotted) drawRelief(trace, (z) => plotted.fn([z]), state.view, turn);
-}
-
-function drawSurface(plotted) {
-  const list = contoursOf();
-  $('controls').hidden = !plotted || !list.length;
-  $('steps').parentElement.hidden = true;
-  $('trace-empty').textContent = plotted ? '' : T`Включи портрет функции, и здесь появятся все её ветви.`;
-  $('trace-title').textContent = '';
-  if (!plotted) return;
-  let surface;
-  try { surface = scene.sheets(plotted); } catch (e) { $('trace-empty').textContent = e.message; $('controls').hidden = true; return; }
-  const paths = list.map((it) => lift(surface, it.contour));
-  const height = drawSheets(trace, surface, paths, state.view, turn, state.s);
-  const round = list.length === 1 && list[0].contour.closed && paths[0].length ? paths[0] : null;
-  $('trace-title').textContent = round
-    ? T`После обхода ${list[0].name || ''}: ${show(round[0].v, 1e-6, 4)} → ${show(round.at(-1).v, 1e-6, 4)}`
-    : T`Листов: ${surface.count}, высота ${height} ${plotted.name || 'f'}`;
-  if (state.s < 1) for (const it of list) plane.dot(it.contour.at(state.s), 7, '#f97316', '#fff', 2.5);
+  const shown = PANELS[state.panel].draw(trace, {
+    scene, plotted: plot && plotted, points: shownPoints(), active: itemOf(state.traceId),
+    view: state.view, turn, s: state.s, steps: state.steps, fit: traceFit,
+  });
+  walk = shown.walk || [];
+  $('trace-title').textContent = shown.title || '';
+  $('trace-empty').textContent = shown.empty || '';
+  $('controls').hidden = !walk.length;
+  $('steps').parentElement.hidden = !shown.stepped;
+  for (const z of shown.marks || []) plane.dot(z, 3, '#fff');
+  if (state.s < 1 || playing) for (const contour of walk) plane.dot(contour.at(state.s), 7, '#f97316', '#fff', 2.5);
 }
 
 // Points visible both on the plane and on the sphere: given and computed ones.
 const shownPoints = () => scene.items.filter((it) => it.value && it.name && !it.integral && !it.error &&
   (it.kind === 'point' || (it.kind === 'const' && (it.derivedPoint || Math.abs(it.value[1]) > 1e-12))));
-
-function drawBall(plotted) {
-  const list = contoursOf();
-  $('controls').hidden = !list.length;
-  $('steps').parentElement.hidden = true;
-  $('trace-empty').textContent = '';
-  $('trace-title').textContent = T`Сфера Римана, её можно вращать`;
-  drawSphere(trace, list, shownPoints(), plotted ? (z) => plotted.fn([z]) : null, state.s, turn);
-  if (state.s < 1) for (const it of list) plane.dot(it.contour.at(state.s), 7, '#f97316', '#fff', 2.5);
-}
-
-function drawImages(plotted) {
-  const list = plotted?.fn && !plotted.error ? contoursOf() : [];
-  $('controls').hidden = !list.length;
-  $('steps').parentElement.hidden = true;
-  $('trace-empty').textContent = list.length ? '' : T`Нужны функция с включённым портретом и контур. Здесь появится образ контура.`;
-  const f = (z) => plotted.fn([z]), fname = plotted?.name || 'f';
-  const images = list.map((it) => imageOf(f, it.contour));
-  const turns = images.length === 1 ? images[0].turns : null;
-  $('trace-title').textContent = turns === null ? T`Плоскость w = f(z)` : T`Плоскость w, оборотов вокруг нуля: ${turns}`.replace('-', '−');
-  if (!list.length) return;
-  fitTrace(trace, imageBounds(images), traceFit);
-  trace.axes({ line: colors.grid, axis: colors.axis, text: colors.label });
-  images.forEach((m, k) => drawImage(trace, m, state.s, list[k].name && `${fname}(${list[k].name})`));
-  trace.dot([0, 0], 3.5, colors.ink, null);
-  if (state.s < 1) for (const it of list) plane.dot(it.contour.at(state.s), 7, '#f97316', '#fff', 2.5);
-}
-
-function drawIntegral(t) {
-  const usable = t && t.status !== 'singular';
-  $('steps').parentElement.hidden = false;
-  $('controls').hidden = !usable;
-  $('trace-empty').textContent = usable ? ''
-    : t ? T`Контур проходит через особенность. Интеграл расходится, сдвинь контур.`
-      : T`Нарисуй контур на плоскости. Здесь появится сумма шагов f(z)·dz: её конец и есть интеграл.`;
-  const it = itemOf(state.traceId);
-  $('trace-title').textContent = !t ? T`Плоскость интеграла`
-    : t.isWhole ? it.text.trim() : T`Сам интеграл из строки ${it.name || it.text.trim()}, без множителей`;
-  if (!usable) return;
-  const riemann = state.steps ? riemannSum(t.f, t.contour, state.steps) : null;
-  if (riemann) $('trace-title').textContent = T`Сумма из ${state.steps} шагов: ${show(riemann.at(-1).w, 1e-9, 4)}`;
-  fitTrace(trace, [...t.leaves, ...(riemann || [])].map((l) => l.w), traceFit);
-  trace.axes({ line: colors.grid, axis: colors.axis, text: colors.label });
-  drawTrace(trace, t, state.s, riemann);
-  if (riemann) for (const p of riemann) plane.dot(p.z, 3, '#fff');
-  if (state.s < 1 || playing) plane.dot(t.contour.at(state.s), 7, '#f97316', '#fff', 2.5);
-}
 
 // ---------- rows ----------
 
@@ -490,8 +425,7 @@ function setField(on) {
 $('field').onclick = () => { setField(!state.field); updateRows(); requestDraw(); save(); };
 
 let spin = null;
-const TURNS = ['sphere', 'relief', 'sheets']; // panels with a body that can be turned
-$('trace').addEventListener('pointerdown', (e) => { if (TURNS.includes(state.panel)) { spin = [e.clientX, e.clientY, turn.yaw, turn.tilt]; $('trace').setPointerCapture(e.pointerId); } });
+$('trace').addEventListener('pointerdown', (e) => { if (PANELS[state.panel].turns) { spin = [e.clientX, e.clientY, turn.yaw, turn.tilt]; $('trace').setPointerCapture(e.pointerId); } });
 $('trace').addEventListener('pointermove', (e) => {
   if (!spin) return;
   turn.yaw = spin[2] + (e.clientX - spin[0]) / 120;
@@ -513,7 +447,7 @@ $('play').onclick = () => {
     state.s = Math.min(1, state.s + (now - last) / 5000);
     last = now;
     $('s').value = state.s;
-    if (state.s >= 1 || !canPlay()) stop(); else playing = requestAnimationFrame(tick);
+    if (state.s >= 1 || !walk.length) stop(); else playing = requestAnimationFrame(tick);
     requestDraw();
   };
   playing = requestAnimationFrame(tick);
@@ -526,7 +460,7 @@ function showRows(on) {
 }
 $('rows-tab').onclick = () => { showRows(true); requestDraw(); };
 function setPanel(panel) {
-  $('trace').classList.toggle('ball', TURNS.includes(panel));
+  $('trace').classList.toggle('ball', Boolean(PANELS[panel].turns));
   state.panel = panel;
   traceFit.scale = 0;
   for (const b of document.querySelectorAll('[data-panel]')) { b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', b.dataset.panel === panel); }
@@ -537,14 +471,12 @@ $('steps').onchange = () => { state.steps = +$('steps').value; requestDraw(); };
 
 // ---------- saving and links ----------
 
-const PANELS = ['sum', 'image', 'sphere', 'relief', 'sheets'];
-
 function pack() {
   const index = (id) => (id === -1 ? -1 : state.rows.findIndex((r) => r.id === id));
   const { x, y, size } = state.view;
   const data = {
     r: state.rows.map((r) => (r.min === -5 && r.max === 5 && !r.step ? r.text : [r.text, r.min, r.max, r.step])),
-    v: [x, y, size].map((n) => +n.toPrecision(7)), m: state.mode, p: index(state.plotId), t: index(state.traceId), h: state.hint, i: PANELS.indexOf(state.panel), n: state.steps, w: state.field ? 1 : 0,
+    v: [x, y, size].map((n) => +n.toPrecision(7)), m: state.mode, p: index(state.plotId), t: index(state.traceId), h: state.hint, i: Object.keys(PANELS).indexOf(state.panel), n: state.steps, w: state.field ? 1 : 0,
   };
   const bytes = new TextEncoder().encode(JSON.stringify(data));
   return btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -553,7 +485,7 @@ function pack() {
 function unpack(code) {
   const bytes = Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
   const d = JSON.parse(new TextDecoder().decode(bytes));
-  load({ rows: d.r, x: d.v[0], y: d.v[1], size: d.v[2], mode: d.m, plot: d.p, trace: d.t, hint: d.h, panel: PANELS[d.i], steps: d.n, field: d.w === 1 });
+  load({ rows: d.r, x: d.v[0], y: d.v[1], size: d.v[2], mode: d.m, plot: d.p, trace: d.t, hint: d.h, panel: Object.keys(PANELS)[d.i], steps: d.n, field: d.w === 1 });
 }
 
 function load({ rows, x = 0, y = 0, size = 2.5, mode = 1, plot, trace: t, hint = '', panel = 'sum', steps = 0, field = false }) {
@@ -568,7 +500,7 @@ function load({ rows, x = 0, y = 0, size = 2.5, mode = 1, plot, trace: t, hint =
   $('hint').textContent = tr(state.hint); $('hint').hidden = !state.hint;
   traceFit.scale = 0;
   state.steps = [4, 8, 16, 32, 64].includes(steps) ? steps : 0; $('steps').value = state.steps;
-  setPanel(PANELS.includes(panel) ? panel : 'sum');
+  setPanel(Object.hasOwn(PANELS, panel) ? panel : 'sum');
   showRows(state.panel === 'sum');
   setField(field === true);
   flow.reset();
@@ -654,6 +586,12 @@ window.kontur = {
     document.documentElement.classList.remove('compact', 'no-panel');
     if (code) { try { unpack(code); return; } catch (e) { console.warn('Could not read the link', e); } }
     restore();
+  },
+  /** The sheet is folded: keep the scene, spend nothing on it. */
+  sleep(on) {
+    if (asleep === on) return;
+    asleep = on;
+    if (on) { stop(); flow.stop(); } else requestDraw();
   },
   code: pack,
   lang: useLang,

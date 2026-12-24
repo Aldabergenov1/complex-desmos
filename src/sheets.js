@@ -104,10 +104,11 @@ export function lift(surface, contour, steps = 480) {
 
 const N = 42;
 
-/** view: { x, y, size }, turn: { yaw, tilt }, s: traversed fraction of the contours. */
-export function drawSheets(plane, surface, paths, view, turn, s) {
-  const { ctx, w, h } = plane;
-  const at = (i, j) => [view.x + view.size * ((2 * i) / N - 1), view.y + view.size * ((2 * j) / N - 1)];
+const nodeOf = (view) => (i, j) => [view.x + view.size * ((2 * i) / N - 1), view.y + view.size * ((2 * j) / N - 1)];
+
+/** The surface over the view { x, y, size } as cells joined by continuity, ready for drawSheets from any side. */
+export function sample(surface, view) {
+  const at = nodeOf(view);
   const grid = Array.from({ length: N + 1 }, (_, i) => Array.from({ length: N + 1 }, (__, j) => surface.values(at(i, j))));
 
   // The height is the part in which the sheets differ more: Re for roots, Im for a logarithm.
@@ -121,6 +122,24 @@ export function drawSheets(plane, surface, paths, view, turn, s) {
   all.sort((a, b) => a - b);
   const cap = Math.min(all.at(-1) || 1, 2.2 * (all[Math.floor(all.length * 0.75)] || 1)) || 1;
 
+  const cells = []; // { corners: [[node, value]], color }
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const corners = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+    for (const v of grid[i][j]) {
+      if (!(Math.abs(v[part]) < cap * 1.6)) continue;
+      const gap = Math.min(...grid[i][j].map((o) => (o === v ? Infinity : distance(o, v))));
+      const joined = corners.map(([a, b]) => [at(a, b), nearest(grid[a][b], v)]);
+      // The next sheet of a logarithm may be missing: leave an edge there instead of a wall.
+      if (joined.every(([, next]) => next && !(distance(next, v) > 0.6 * gap && gap > 0.3 * cap))) cells.push({ corners: joined, color: hue(v, false) });
+    }
+  }
+  return { cells, part, cap };
+}
+
+/** surface: the result of sample for the same view; paths: results of lift; turn: { yaw, tilt }; s: traversed fraction of the contours.
+    Returns what the height is: 'Re' or 'Im'. */
+export function drawSheets(plane, { cells, part, cap }, paths, view, turn, s) {
+  const { ctx, w, h } = plane;
   const S = 0.29 * Math.min(w, h * 1.2), up = Math.max(0.12, Math.min(1.5, turn.tilt + 0.25));
   const [cy, sy, ce, se] = [Math.cos(turn.yaw), Math.sin(turn.yaw), Math.cos(up), Math.sin(up)];
   const project = (z, v) => {
@@ -129,29 +148,18 @@ export function drawSheets(plane, surface, paths, view, turn, s) {
     return [w / 2 + S * a, h / 2 - S * (b * se + 0.95 * u * ce), b * ce - 0.95 * u * se];
   };
 
-  const quads = [];
-  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
-    const corners = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
-    for (const v of grid[i][j]) {
-      const others = grid[i][j].filter((o) => o !== v), gap = others.length ? Math.min(...others.map((o) => distance(o, v))) : Infinity;
-      let whole = Math.abs(v[part]) < cap * 1.6;
-      const points = corners.map(([a, b]) => {
-        const next = nearest(grid[a][b], v);
-        // The next sheet of a logarithm may be missing: leave an edge there instead of a wall.
-        if (!next || (distance(next, v) > 0.6 * gap && gap > 0.3 * cap)) whole = false;
-        return next && project(at(a, b), next);
-      });
-      if (whole) quads.push({ points, v, depth: points.reduce((sum, p) => sum + p[2], 0) });
-    }
-  }
+  const quads = cells.map(({ corners, color }) => {
+    const points = corners.map(([z, v]) => project(z, v));
+    return { points, color, depth: points[0][2] + points[1][2] + points[2][2] + points[3][2] };
+  });
   quads.sort((p, q) => q.depth - p.depth);
   ctx.lineJoin = 'round';
-  for (const { points, v } of quads) {
+  for (const { points, color } of quads) {
     ctx.beginPath();
     points.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
     ctx.closePath();
     ctx.globalAlpha = 0.9;
-    ctx.fillStyle = hue(v, false); ctx.fill();
+    ctx.fillStyle = color; ctx.fill();
     ctx.globalAlpha = 0.28;
     ctx.strokeStyle = '#101722'; ctx.lineWidth = 0.6; ctx.stroke();
   }

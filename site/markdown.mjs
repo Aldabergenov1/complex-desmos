@@ -1,4 +1,5 @@
-// Lesson (.md) -> HTML. KaTeX renders the formulas at build time, the browser needs no scripts for them.
+// Lesson (.md) -> HTML. A formula stays TeX inside <span class="tex">, and typeset() in site.js renders the open lesson:
+// ready-made formulas of all lessons weigh 18 MB, too much for a phone. Here KaTeX only checks that they are correct.
 //
 // A block starts with "::: kind Title" and ends with a ":::" line.
 //   def      a definition or a theorem
@@ -21,7 +22,8 @@ const attr = (value) => escape(JSON.stringify(value)).replace(/"/g, '&quot;');
 function render(text, where) {
   const math = [];
   const tex = (code, displayMode) => {
-    math.push(katex.renderToString(code.trim(), { displayMode, throwOnError: true, strict: (c) => (c === 'unicodeTextInMathMode' ? 'ignore' : 'warn') }));
+    katex.renderToString(code.trim(), { displayMode, throwOnError: true, strict: (c) => (c === 'unicodeTextInMathMode' ? 'ignore' : 'warn') });
+    math.push(`<span class="tex${displayMode ? ' display' : ''}">${escape(code.trim())}</span>`);
     return `\u0001${math.length - 1}\u0002`;
   };
   const inline = (s) => escape(s)
@@ -36,7 +38,7 @@ function render(text, where) {
   } catch (e) { throw new Error(`${where}: ${e.message}`); }
 
   const html = text.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean).map((b) => {
-    if (/^\u0001\d+\u0002$/.test(b) && math[+b.slice(1, -1)].includes('katex-display')) return `<div class="formula">${b}</div>`;
+    if (/^\u0001\d+\u0002$/.test(b) && math[+b.slice(1, -1)].startsWith('<span class="tex display">')) return `<div class="formula">${b}</div>`;
     if (b.startsWith('## ')) return `<h2>${inline(b.slice(3))}</h2>`;
     const lines = b.split('\n');
     if (lines.every((l) => l.startsWith('- '))) return list(lines, 'ul', /^- /);

@@ -4,32 +4,37 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const root = new URL('./', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
-const done = new Map(), parts = [];
+const done = new Map(), calcParts = [], siteParts = [];
 
 const cmu = read('vendor/cmu/cmu.css').replace(/url\((.+?)\)/g, (_, file) => `url(data:font/woff;base64,${readFileSync(new URL(`vendor/cmu/${file}`, root)).toString('base64')})`);
 
-function bundle(name) {
+/** Adds a module and everything it imports to parts. Imports are "import * as" or "import { … }" from a neighbouring file. */
+function bundle(name, parts) {
   if (done.has(name)) return done.get(name);
-  const id = `m_${name.replace('.js', '')}`;
+  const id = `m_${name.replace('.js', '').replace('/', '_')}`, folder = name.slice(0, name.indexOf('/') + 1);
   done.set(name, id);
   const names = [];
-  const code = read(`src/${name}`)
-    .replace(/^import \* as (\w+) from '\.\/(.+?)';$/gm, (_, as, file) => `const ${as} = ${bundle(file)};`)
-    .replace(/^import \{([^}]+)\} from '\.\/(.+?)';$/gm, (_, list, file) => `const {${list}} = ${bundle(file)};`)
+  const code = read(name)
+    .replace(/^import \* as (\w+) from '\.\/(.+?)';$/gm, (_, as, file) => `const ${as} = ${bundle(folder + file, parts)};`)
+    .replace(/^import \{([^}]+)\} from '\.\/(.+?)';$/gm, (_, list, file) => `const {${list}} = ${bundle(folder + file, parts)};`)
     .replace(/^export (const|function|class) (\w+)/gm, (_, kind, n) => { names.push(n); return `${kind} ${n}`; });
   if (/^(import|export) /m.test(code)) throw new Error(`Unparsed import/export in ${name}`);
   parts.push(`const ${id} = (() => {\n${code}\nreturn { ${names.join(', ')} };\n})();`);
   return id;
 }
 
-bundle('app.js');
-// The tests import modules one by one; only here can a clash of names in the glued code show up.
-new Function(`'use strict';\n${parts.join('\n')}`);
-new Function(`const LESSONS = null;\n${read('site/site.js')}`);
+/** The whole program as one script. The tests import modules one by one; only here can a clash of names in the glued code show up. */
+function script(entry, parts) {
+  bundle(entry, parts);
+  const code = `'use strict';\n${parts.join('\n')}`;
+  new Function(code);
+  return code;
+}
+const calcScript = script('src/app.js', calcParts), siteScript = script('site/site.js', siteParts);
 const html = read('index.html')
   .replace('<link rel="stylesheet" href="vendor/cmu/cmu.css">', () => `<style>\n${cmu}</style>`)
   .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${read('style.css')}</style>`)
-  .replace('<script type="module" src="src/app.js"></script>', () => `<script>\n'use strict';\n${parts.join('\n')}\n</script>`);
+  .replace('<script type="module" src="src/app.js"></script>', () => `<script>\n${calcScript}\n</script>`);
 writeFileSync(new URL('contour.html', root), html);
 console.log(`contour.html: ${(html.length / 1024).toFixed(0)} KB`);
 
@@ -51,6 +56,7 @@ const page = read('site/index.html')
   .replace('<!--LESSONS-->', () => texts)
   .replace('/*LIST*/null', () => closeSafe(JSON.stringify(list)))
   .replace('<!--CALC-->', () => closeSafe(calc))
-  .replace('/*SCRIPT*/', () => read('site/site.js'));
+  .replace('/*KATEX*/', () => closeSafe(read('vendor/katex/katex.min.cjs')))
+  .replace('/*SCRIPT*/', () => closeSafe(siteScript));
 writeFileSync(new URL('course.html', root), page);
 console.log(`course.html: ${(page.length / 1024).toFixed(0)} KB, lessons: ${course.ru.length}`);

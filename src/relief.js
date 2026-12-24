@@ -19,9 +19,9 @@ export function heights(f, view) {
   return { at, cap, value: (i, j) => values[i * (N + 1) + j] };
 }
 
-/** view: { x, y, size }, turn: { yaw, tilt }. */
-export function drawRelief(plane, f, view, turn) {
-  const { ctx, w, h } = plane, { cap, value } = heights(f, view);
+/** land: the result of heights for the same view: { x, y, size }; turn: { yaw, tilt }. */
+export function drawRelief(plane, land, view, turn) {
+  const { ctx, w, h } = plane, { cap, value } = land;
   const S = 0.36 * Math.min(w, h * 1.25), up = Math.max(0.12, Math.min(1.5, turn.tilt + 0.3));
   const [cy, sy, ce, se] = [Math.cos(turn.yaw), Math.sin(turn.yaw), Math.cos(up), Math.sin(up)];
   const project = (x, y, z) => { // x, y in [-1, 1], z in [0, 1]

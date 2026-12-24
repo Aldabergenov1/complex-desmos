@@ -74,10 +74,11 @@ npm run build    # собрать contour.html и course.html
 | `src/i18n.js`, `src/theme.js` | словарь интерфейса, цвета для canvas |
 | `src/answers.js` | проверка ответов в задачах |
 | `src/diff.js` | символьная производная |
+| `src/panels.js` | вторая плоскость: по одной записи на вкладку |
 | `src/flow.js`, `src/sphere.js`, `src/relief.js`, `src/sheets.js` | поле Пойи, сфера Римана, рельеф, римановы поверхности |
 | `lessons/ru/`, `lessons/en/` | тексты уроков, порядок по номеру в имени |
 | `site/` | страница курса и перевод уроков в HTML |
-| `vendor/katex/` | KaTeX (MIT), нужен только при сборке |
+| `vendor/katex/` | KaTeX (MIT): при сборке проверяет формулы, в браузере рисует открытый урок |
 
 ## Как добавить урок
 
