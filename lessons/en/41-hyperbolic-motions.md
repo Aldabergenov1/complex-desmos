@@ -150,7 +150,3 @@ $\ln4\approx1.386$. Points away from the imaginary axis move farther.
 ::: do Six squares at a vertex
 For six squares to meet at a vertex, the angle must be $60^\circ$. Choose the size $R$.
 :::
-
-## What next
-
-This completes the chapters of Needham's book. From here you can go in several directions. Riemann surfaces and elliptic functions continue the story of branching (lesson {{logarithm}}) and tilings. The Laplace transform and the Nyquist criterion apply residues and the argument principle in control theory. The zeta function begins where lesson {{continuation}} ended.

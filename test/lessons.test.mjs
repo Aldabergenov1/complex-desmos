@@ -16,6 +16,8 @@ const scene = (rows) => buildScene(rows.map((r, id) => ({ id, text: text(r) })))
 const close = (v, w, msg, eps = 1e-7) => assert.ok(v && Math.hypot(v[0] - w[0], v[1] - w[1]) < eps, `${msg}: ${v} instead of ${w}`);
 const last = (...rows) => { const it = scene(rows).items.at(-1); assert.equal(it.error, undefined, `${rows}: ${it.error}`); return it; };
 
+const BEYOND = new Set(['laplace', 'inverse-laplace', 'transfer', 'nyquist']); // topics the book does not cover
+
 ru.forEach((lesson, k) => {
   test(lesson.title, () => {
     for (const s of lesson.scenes) {
@@ -54,7 +56,8 @@ ru.forEach((lesson, k) => {
 
   test(`${en[k].title}: the translation has the same structure`, () => {
     const e = en[k];
-    assert.ok(lesson.book && e.book === lesson.book);
+    assert.equal(e.book, lesson.book);
+    assert.ok(lesson.book || BEYOND.has(lesson.id), 'book sections are missing');
     assert.equal(e.tasks, lesson.tasks);
     assert.deepEqual(e.scenes.map((s) => s.scene), lesson.scenes.map((s) => s.scene));
     assert.deepEqual(e.inputs.map((i) => [i.answer, i.variable, i.wrong.map((w) => w.value)]), lesson.inputs.map((i) => [i.answer, i.variable, i.wrong.map((w) => w.value)]));
@@ -73,7 +76,7 @@ test('calculator tasks are solvable', () => {
     curvature: ['q = 1'], continuation: ['c = 1-i'], maximum: ['p = exp(πi/4)'],
     'clever-contours': ['u = π/2'], 'series-sums': ['γ = circle(1.5, 0.8)'], coefficients: ['r = 5'],
     antiderivative: ['b = 0+1i'], multipoles: ['k = -2'], index: ['γ = circle(0, 2)'],
-    'vector-field': ['γ = circle(-1, 0.5)'], flows: ['k = 2'], harmonic: ['k = -3'], 'sphere-geometry': ['b = exp(πi/3)'], rotations: ['p = (1+i)/(1+sqrt(3))'], 'hyperbolic-plane': ['c = 1.5'], 'hyperbolic-motions': ['R = sqrt(2-sqrt(3))'], images: ['k = 2.2sin(0.3)'], dirichlet: ['a = i(1+sqrt(2))'], 'riemann-map': ['p = (2.32-sqrt(1.3824))/2'], 'real-integrals': ['f(z) = 1/(z^2+4z+5)'],
+    'vector-field': ['γ = circle(-1, 0.5)'], flows: ['k = 2'], harmonic: ['k = -3'], laplace: ['p = 0+1i'], 'inverse-laplace': ['p = -1/π+2i'], transfer: ['k = ln(20)/sqrt(π^2+ln(20)^2)'], nyquist: ['k = 18'], 'sphere-geometry': ['b = exp(πi/3)'], rotations: ['p = (1+i)/(1+sqrt(3))'], 'hyperbolic-plane': ['c = 1.5'], 'hyperbolic-motions': ['R = sqrt(2-sqrt(3))'], images: ['k = 2.2sin(0.3)'], dirichlet: ['a = i(1+sqrt(2))'], 'riemann-map': ['p = (2.32-sqrt(1.3824))/2'], 'real-integrals': ['f(z) = 1/(z^2+4z+5)'],
   };
   for (const lesson of ru) {
     const tasks = lesson.scenes.filter((s) => s.checks);
@@ -147,6 +150,10 @@ test('claims made in the experiments', () => {
   zero('q = (1+sqrt(5))/2', '(q^10-(-1/q)^10)/sqrt(5) - 55');
   close(last('a = 1', 'sums(exp(i n a)/n, 1, 500)').contour.end, last('-ln(1-exp(i))').value, 'logarithm', 4e-3);
   zero('γ = circle(i, 0.5)', '-2∮_γ π cos(πz)/(sin(πz)(z^2+1)) dz/(2πi) - π cosh(π)/sinh(π)');
+  // Unstable poles of a closed loop: Nyquist count on both sides of the critical gain, and with an unstable plant
+  for (const [L, turns] of [['4/(z+1)^3', 0], ['12/(z+1)^3', -2], ['0.5/(z-1)', 0], ['2/(z-1)', 1]])
+    zero(`f(z) = 1+${L}`, 'γ = polygon(-20i, 20i, 20+20i, 20-20i)', `∮_γ f'/f dz/(2πi) - (${turns})`);
+  zero('|18/((1+i sqrt(5))^2 (2+i sqrt(5))) + 1|');
   // Great circle contains antipodes; composition of rotations; hyperbolic distance is the length of the arc; square with angle π/3
   zero('a = 1+0.5i', 'b = -0.3+0.8i', 'c = -i((|a|^2-1)b - (|b|^2-1)a)/(2im(conj(a) b))', '|b-c|-|a-c| + ||-1/conj(b)-c|-|a-c||');
   zero('X(z) = (z+i)/(i z+1)', 'Y(z) = (z-1)/(z+1)', 'C(z) = Y(X(z))', 'p = (1+i)/(1+sqrt(3))', 'C(p)-p');
