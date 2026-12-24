@@ -2,6 +2,7 @@ title: Power series and volcanoes
 stage: The plane and functions
 short: Why a series breaks where the graph is smooth
 book: 2.3, 2.8
+terms: radius of convergence; geometric series
 
 There is a riddle that cannot be solved on the real line: the reason simply lies elsewhere.
 

@@ -2,6 +2,7 @@ title: The contour integral
 stage: The integral
 short: A sum of small steps f(z)·dz
 book: 8.2–8.6, 8.9
+terms: contour integral
 
 Walk along a line $\gamma$ in small steps $\Delta z$. Multiply every step by $f$, which rotates and stretches it, and put the resulting arrows one after another. The point where the path ends is the answer.
 

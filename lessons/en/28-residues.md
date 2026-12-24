@@ -2,6 +2,7 @@ title: Residues
 stage: Residues
 short: The integral is computed from the points inside
 book: 8.12, 9.3.1–9.3.4
+terms: residue at infinity
 
 A function can have an arbitrarily complicated series at the point $a$, even with infinitely many negative powers. The integral around $a$ does not care: it notices a single coefficient, $c_{-1}$. The other powers give zero. This coefficient is called the residue, that is, what remains after integration.
 

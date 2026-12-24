@@ -2,6 +2,7 @@ title: Cauchy's formula
 stage: The integral
 short: Values on the boundary determine everything inside
 book: 9.1–9.2, 11.2.6
+terms: mean value
 
 Suppose an analytic function was measured only on a circle, and nobody looked inside. That is enough: its value at every inner point is already determined, and there is a formula for it.
 

@@ -58,7 +58,12 @@
     <button data-mode="2" title="Клетки сохраняют углы там, где f′ ≠ 0">+ сетка</button>
     <button id="field" role="switch" aria-checked="false" title="Поле Пойи: вектор, сопряжённый к f(z). Интеграл равен работе поля плюс i, умноженное на поток">Поле</button>
   </div>
-  <button id="home" title="Вернуть вид">⌂</button>
+  <div class="corner">
+    <button id="undo" title="Отменить (Ctrl+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5 4 9.5 8.5 14M4.5 9.5H14a5.5 5.5 0 0 1 0 11H9"/></svg></button>
+    <button id="redo" title="Вернуть (Ctrl+Shift+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5 20 9.5 15.5 14M19.5 9.5H10a5.5 5.5 0 0 0 0 11h5"/></svg></button>
+    <button id="save-plane" title="Сохранить картинку PNG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/></svg></button>
+    <button id="home" title="Вернуть вид">⌂</button>
+  </div>
   <div id="readout" data-raw></div>
 </main>
 
@@ -67,11 +72,12 @@
     <button id="rows-tab">Формулы</button><button data-panel="sum">Интеграл</button><button data-panel="image" title="Куда функция увела контуры">Образ</button><button data-panel="sphere">Сфера</button><button data-panel="relief" title="Высота равна |f|">Рельеф</button><button data-panel="sheets" title="Все ветви многозначной функции сразу">Листы</button>
   </div>
   <h2 id="trace-title" data-raw></h2>
-  <div class="trace-canvas"><canvas id="trace"></canvas><p id="trace-empty" data-raw></p></div>
+  <div class="trace-canvas"><canvas id="trace"></canvas><p id="trace-empty" data-raw></p><button id="save-trace" title="Сохранить эту картинку PNG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/></svg></button></div>
   <div class="controls" id="controls">
     <button id="play" data-raw>Обход</button>
     <input id="s" type="range" min="0" max="1" step="0.001" value="1" aria-label="Пройденная доля контура">
     <label>Шагов <select id="steps"><option value="0">∞</option><option>4</option><option>8</option><option>16</option><option>32</option><option>64</option></select></label>
+    <label>Сетка <select id="mesh"><option value="none">нет</option><option value="cells">клетки</option><option value="rays">лучи</option></select></label>
   </div>
 </section>
 <script type="module" src="src/app.js"></script>

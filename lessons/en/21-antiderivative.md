@@ -2,6 +2,7 @@ title: Antiderivatives
 stage: The integral
 short: The chain of an integral is the image of the contour
 book: 8.6.1–8.6.2, 8.7–8.8, 8.10.2
+terms: antiderivative
 
 In lesson {{integral}} we assembled an integral from the arrows $f\,\Delta z$. If $f$ has an antiderivative, there is nothing to add up: the broken line is already drawn, it is the image of the contour. It shows at once when the path matters and when it does not.
 

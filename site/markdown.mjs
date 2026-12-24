@@ -12,6 +12,8 @@
 //   input    a typed answer: "answer: …", "var: z" for functions, traps "wrong: value :: explanation",
 //            a hint "hint: …", and the solution after a blank line
 //
+// The header may have a line "terms: a; b": entries of the index besides the titles of definitions.
+//
 // An English lesson does not repeat scenes and answers: it takes them from the Russian one in order (parameter base).
 import { createRequire } from 'node:module';
 const katex = createRequire(import.meta.url)('../vendor/katex/katex.min.cjs');
@@ -148,5 +150,5 @@ export function parseLesson(source, file, base = null) {
     html += blocks[kind](unwrap(md(title)), body, title);
   }
   if (/:::/.test(html)) throw new Error(`${file}: unclosed block :::`);
-  return { id: file.replace(/^\d+-|\.md$/g, ''), ...meta, html, scenes, quizzes, inputs, tasks };
+  return { id: file.replace(/^\d+-|\.md$/g, ''), ...meta, terms: meta.terms ? meta.terms.split('; ') : [], html, scenes, quizzes, inputs, tasks };
 }

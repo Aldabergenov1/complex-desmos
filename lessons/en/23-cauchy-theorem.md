@@ -2,6 +2,7 @@ title: Cauchy's theorem
 stage: The integral
 short: A contour can move until it hits a singularity
 book: 8.6, 8.10–8.12, 11.2.2
+terms: simply connected
 
 In lesson {{integral}} $\oint z^2\,dz$ was zero and $\oint\bar z\,dz$ was not. Cauchy's theorem explains what decides this: whether the function is analytic inside the contour.
 

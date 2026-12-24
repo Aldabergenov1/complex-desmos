@@ -2,6 +2,7 @@ title: Logarithm, root and branch cuts
 stage: Analyticity
 short: Where branches come from and why we need cuts
 book: 2.6–2.7
+terms: branch point
 
 The angle of the point $1$ is $0$. It is also $2\pi$, $-2\pi$, $4\pi$: the point is the same. While you compute moduli, this does no harm. But if a formula contains $\arg z$, you have to decide which angle to take, and the logarithm and the root are the first to run into this.
 

@@ -2,6 +2,7 @@ title: Multipoles
 stage: The integral
 short: What stands at a pole if it is not a source
 book: 10.1.4, 11.2.7–11.2.10
+terms: quadrupole
 
 In lesson {{vector-field}} a source merged with a sink and made the dipole $\frac1{z^2}$. What if two dipoles merge? This way one can assemble a pole of any order, and it becomes clear why only the term with $\frac1z$ affects the integral.
 

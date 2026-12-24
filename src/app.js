@@ -11,17 +11,20 @@ import { applyTheme, colors, systemTheme } from './theme.js';
 import { checkAnswer, checkScene } from './answers.js';
 import { Flow } from './flow.js';
 import { PANELS } from './panels.js';
+import { MESHES } from './region.js';
+import { createHistory } from './history.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'contour-scene';
 let nextId = 1;
 const makeRow = (text = '', min = -5, max = 5, step = 0) => ({ id: nextId++, text, min, max, step }); // step 0: the step is chosen automatically
 
-const state = { rows: [], view: { x: 0, y: 0, size: 2.5 }, mode: 1, plotId: null, traceId: null, tool: 'move', s: 1, steps: 0, hint: '', panel: 'sum', field: false };
+const state = { rows: [], view: { x: 0, y: 0, size: 2.5 }, mode: 1, plotId: null, traceId: null, tool: 'move', s: 1, steps: 0, hint: '', panel: 'sum', field: false, mesh: 'none' };
 const turn = { yaw: -0.5, tilt: 0.35 };
 let persist = true, compact = false;
 let scene, grips = [], plotError = null, draft = null, playing = 0;
-let walk = []; // contours along which the slider s runs on the open panel
+let shown = {}; // what the open panel answered to the last drawing, see PANELS
+let exporting = 0; // density of the picture being saved, 0 on the screen
 let asleep = false; // folded on a phone: nothing is drawn or animated
 
 const portrait = new Portrait($('gl'), () => requestDraw());
@@ -44,6 +47,7 @@ function recompute() {
   updateRows();
   requestDraw();
   save();
+  noteChange();
 }
 
 const itemOf = (id) => scene.items.find((it) => it.id === id);
@@ -59,7 +63,7 @@ function requestDraw() {
 }
 
 // Phones have a density of 3 and more: beyond 2 the eye sees no gain, but the shader has twice the work.
-const density = () => Math.min(2, window.devicePixelRatio || 1);
+const density = () => exporting || Math.min(2, window.devicePixelRatio || 1);
 
 function fitCanvas(canvas, target) {
   const box = canvas.parentElement.getBoundingClientRect(), dpr = density();
@@ -102,15 +106,21 @@ function draw() {
   for (const it of shownPoints()) if (it.kind === 'const') { plane.dot(it.value, 5.5, '#101722', '#fff', 2); plane.tag(it.name, it.value, 10, -12); }
 
   trace.begin(dpr);
-  const shown = PANELS[state.panel].draw(trace, {
+  shown = PANELS[state.panel].draw(trace, {
     scene, plotted: plot && plotted, points: shownPoints(), active: itemOf(state.traceId),
-    view: state.view, turn, s: state.s, steps: state.steps, fit: traceFit,
+    view: state.view, turn, s: state.s, steps: state.steps, mesh: state.mesh, fit: traceFit,
   });
-  walk = shown.walk || [];
+  const walk = shown.walk || [];
+  shown.under?.(plane);
   $('trace-title').textContent = shown.title || '';
   $('trace-empty').textContent = shown.empty || '';
-  $('controls').hidden = !walk.length;
+  const runs = walk.length > 0 || Boolean(shown.deforms);
+  $('controls').hidden = !runs && !shown.meshed;
+  $('play').hidden = $('s').hidden = !runs;
   $('steps').parentElement.hidden = !shown.stepped;
+  $('mesh').parentElement.hidden = !shown.meshed;
+  $('save-trace').hidden = Boolean(shown.empty);
+  labelPlay();
   for (const z of shown.marks || []) plane.dot(z, 3, '#fff');
   if (state.s < 1 || playing) for (const contour of walk) plane.dot(contour.at(state.s), 7, '#f97316', '#fff', 2.5);
 }
@@ -437,20 +447,28 @@ for (const end of ['pointerup', 'pointercancel']) $('trace').addEventListener(en
 $('home').onclick = () => { state.view = { x: 0, y: 0, size: 2.5 }; requestDraw(); save(); };
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { finishDrag(true); setTool('move'); } });
 
-function stop() { cancelAnimationFrame(playing); playing = 0; $('play').textContent = T`Обход`; }
-$('play').onclick = () => {
-  if (playing) { stop(); return; }
+const labelPlay = () => { $('play').textContent = playing ? T`Пауза` : shown.deforms ? T`Деформация` : T`Обход`; };
+function stop() { cancelAnimationFrame(playing); playing = 0; labelPlay(); }
+function play() {
   if (state.s >= 1) state.s = 0;
-  $('play').textContent = T`Пауза`;
   let last = performance.now();
   const tick = (now) => {
     state.s = Math.min(1, state.s + (now - last) / 5000);
     last = now;
     $('s').value = state.s;
-    if (state.s >= 1 || !walk.length) stop(); else playing = requestAnimationFrame(tick);
+    if (state.s >= 1 || $('play').hidden) stop(); else playing = requestAnimationFrame(tick);
     requestDraw();
   };
   playing = requestAnimationFrame(tick);
+  labelPlay();
+}
+$('play').onclick = () => { if (playing) stop(); else play(); };
+$('mesh').onchange = () => {
+  stop();
+  state.mesh = $('mesh').value; traceFit.scale = 0;
+  state.s = 1; $('s').value = 1;
+  draw(); save();
+  if (shown.deforms) play(); // the first thing to see is how the region bends
 };
 // On a phone formulas and the second plane share one place, and tabs switch between them.
 function showRows(on) {
@@ -476,7 +494,7 @@ function pack() {
   const { x, y, size } = state.view;
   const data = {
     r: state.rows.map((r) => (r.min === -5 && r.max === 5 && !r.step ? r.text : [r.text, r.min, r.max, r.step])),
-    v: [x, y, size].map((n) => +n.toPrecision(7)), m: state.mode, p: index(state.plotId), t: index(state.traceId), h: state.hint, i: Object.keys(PANELS).indexOf(state.panel), n: state.steps, w: state.field ? 1 : 0,
+    v: [x, y, size].map((n) => +n.toPrecision(7)), m: state.mode, p: index(state.plotId), t: index(state.traceId), h: state.hint, i: Object.keys(PANELS).indexOf(state.panel), n: state.steps, w: state.field ? 1 : 0, g: MESHES.indexOf(state.mesh),
   };
   const bytes = new TextEncoder().encode(JSON.stringify(data));
   return btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -485,11 +503,12 @@ function pack() {
 function unpack(code) {
   const bytes = Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
   const d = JSON.parse(new TextDecoder().decode(bytes));
-  load({ rows: d.r, x: d.v[0], y: d.v[1], size: d.v[2], mode: d.m, plot: d.p, trace: d.t, hint: d.h, panel: Object.keys(PANELS)[d.i], steps: d.n, field: d.w === 1 });
+  load({ rows: d.r, x: d.v[0], y: d.v[1], size: d.v[2], mode: d.m, plot: d.p, trace: d.t, hint: d.h, panel: Object.keys(PANELS)[d.i], steps: d.n, field: d.w === 1, mesh: MESHES[d.g] });
 }
 
-function load({ rows, x = 0, y = 0, size = 2.5, mode = 1, plot, trace: t, hint = '', panel = 'sum', steps = 0, field = false }) {
+function load({ rows, x = 0, y = 0, size = 2.5, mode = 1, plot, trace: t, hint = '', panel = 'sum', steps = 0, field = false, mesh = 'none' }) {
   stop();
+  loads++;
   state.rows = rows.map((r) => (Array.isArray(r) ? makeRow(String(r[0]), +r[1], +r[2], +r[3] || 0) : makeRow(String(r))));
   if (!state.rows.length) state.rows.push(makeRow());
   state.view = { x: +x || 0, y: +y || 0, size: +size > 0 ? +size : 2.5 };
@@ -501,6 +520,7 @@ function load({ rows, x = 0, y = 0, size = 2.5, mode = 1, plot, trace: t, hint =
   traceFit.scale = 0;
   state.steps = [4, 8, 16, 32, 64].includes(steps) ? steps : 0; $('steps').value = state.steps;
   setPanel(Object.hasOwn(PANELS, panel) ? panel : 'sum');
+  state.mesh = MESHES.includes(mesh) ? mesh : 'none'; $('mesh').value = state.mesh;
   showRows(state.panel === 'sum');
   setField(field === true);
   flow.reset();
@@ -509,6 +529,67 @@ function load({ rows, x = 0, y = 0, size = 2.5, mode = 1, plot, trace: t, hint =
   setMode([0, 1, 2].includes(mode) ? mode : 1);
   renderRows(); recompute();
 }
+
+// ---------- undo ----------
+
+// An entry of the history: the rows with their ids, and the whole scene for the case when another one was loaded over it.
+// Moving the plane is not an action: undo returns the contour and leaves the view alone.
+const past = createHistory();
+let loads = 0, noteTimer = 0;
+function entry() {
+  const rows = state.rows.map(({ id, text, min, max, step }) => ({ id, text, min, max, step }));
+  return { key: JSON.stringify({ loads, rows, plotId: state.plotId, traceId: state.traceId }), scene: pack() };
+}
+/** Called after every change; typing a word or dragging a point becomes one step. */
+function noteChange() {
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => { if (drag) noteChange(); else noteNow(); }, 400);
+}
+function noteNow() { clearTimeout(noteTimer); past.record(entry()); showUndo(); }
+function forgetPast() { clearTimeout(noteTimer); past.reset(entry()); showUndo(); }
+function showUndo() { $('undo').disabled = !past.canUndo; $('redo').disabled = !past.canRedo; }
+
+function travel(back) {
+  if (drag) return;
+  noteNow();
+  const target = back ? past.undo() : past.redo();
+  if (!target) return;
+  const old = JSON.parse(target.key);
+  if (old.loads !== loads) { unpack(target.scene); loads = old.loads; }
+  const live = new Map(state.rows.map((r) => [r.id, r]));
+  state.rows = old.rows.map((r) => Object.assign(live.get(r.id) || {}, r)); // a living row keeps its input and focus
+  state.plotId = old.plotId; state.traceId = old.traceId;
+  renderRows(); recompute(); showUndo();
+}
+$('undo').onclick = () => travel(true);
+$('redo').onclick = () => travel(false);
+window.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const back = e.code === 'KeyZ' && !e.shiftKey, forward = e.code === 'KeyY' || (e.code === 'KeyZ' && e.shiftKey);
+  if (back || forward) { e.preventDefault(); travel(back); }
+});
+
+// ---------- saving a picture ----------
+
+/** Draws the scene once in high density and downloads one of the planes as PNG. */
+function savePicture(canvases, box, name) {
+  const { width, height } = box.getBoundingClientRect(), sheet = document.createElement('canvas');
+  exporting = Math.max(2, Math.min(4, 2400 / Math.max(width, height)));
+  try {
+    draw();
+    sheet.width = canvases[0].width; sheet.height = canvases[0].height;
+    const ctx = sheet.getContext('2d');
+    ctx.fillStyle = colors.paper; ctx.fillRect(0, 0, sheet.width, sheet.height);
+    for (const canvas of canvases) { ctx.globalAlpha = +getComputedStyle(canvas).opacity; ctx.drawImage(canvas, 0, 0); }
+  } finally { exporting = 0; draw(); }
+  sheet.toBlob((blob) => {
+    const link = el('a', { href: URL.createObjectURL(blob), download: `${name}.png` });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  });
+}
+$('save-plane').onclick = () => savePicture([$('gl'), $('flow'), $('over')], $('plane'), 'contour');
+$('save-trace').onclick = () => savePicture([$('trace')], $('trace').parentElement, `contour-${state.panel}`);
 
 const embedded = document.documentElement.dataset.embedded === 'yes'; // inside the lesson site
 let saveTimer = 0;
@@ -576,16 +657,17 @@ setTool('move');
 useTheme(setting('contour-theme') || systemTheme());
 useLang(setting('contour-lang') || 'ru');
 restore();
+forgetPast();
 
 /** Control from the course page. */
 window.kontur = {
-  lesson(scene) { persist = false; compact = true; document.documentElement.classList.add('compact'); load(scene); },
+  lesson(scene) { persist = false; compact = true; document.documentElement.classList.add('compact'); load(scene); forgetPast(); },
   calculator(code) {
     clearTimeout(saveTimer);
     persist = true; compact = false;
     document.documentElement.classList.remove('compact', 'no-panel');
-    if (code) { try { unpack(code); return; } catch (e) { console.warn('Could not read the link', e); } }
-    restore();
+    try { if (!code) restore(); else unpack(code); } catch (e) { console.warn('Could not read the link', e); restore(); }
+    forgetPast();
   },
   /** The sheet is folded: keep the scene, spend nothing on it. */
   sleep(on) {

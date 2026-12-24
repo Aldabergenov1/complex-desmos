@@ -2,6 +2,7 @@ title: Four types of Möbius transformations
 stage: The plane and functions
 short: Rotation, stretching, spiral, shift
 book: 3.5–3.9
+terms: fixed point; parabolic transformation
 
 You cannot tell from the formula $\frac{az+b}{cz+d}$ whether it rotates the plane, stretches it or twists it into a spiral. But one number is enough to find out, and there are only four types of motion.
 
@@ -9,7 +10,7 @@ You cannot tell from the formula $\frac{az+b}{cz+d}$ whether it rotates the plan
 
 The equation $M(z)=z$ is $cz^2+(d-a)z-b=0$. So every Möbius transformation except the identity has one or two fixed points on the sphere.
 
-::: def Consequence
+::: def Three points determine a transformation
 If a Möbius transformation leaves three points in place, it is the identity. So the images of three points determine it completely.
 :::
 
@@ -21,7 +22,7 @@ $$F(z)=\frac{z-p}{z-q},$$
 
 which sends $p$ to $0$ and $q$ to $\infty$. Look at $M$ "through the eyes of $F$": $\ N=F\circ M\circ F^{-1}$. It is a Möbius transformation too, and its fixed points are $0$ and $\infty$. But such a transformation can only be a multiplication: $N(w)=mw$.
 
-::: def The multiplier
+::: def The multiplier of a Möbius transformation
 $$\frac{M(z)-p}{M(z)-q}=m\,\frac{z-p}{z-q}.$$
 The number $m$ is called the multiplier at $p$. Near $p$ the transformation $M$ acts as multiplication by $m$, that is $m=M'(p)$. At $q$ the multiplier is $\frac1m$.
 :::

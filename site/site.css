@@ -22,8 +22,9 @@ nav a { text-decoration: none; line-height: var(--bar); padding: 0 12px; font-si
 nav a:hover { color: var(--ink); }
 nav a[aria-current] { color: var(--ink); box-shadow: inset 0 -3px var(--accent); }
 
-#map, #text, #calc { display: none; }
+#map, #text, #calc, #index { display: none; }
 [data-page=map] #map { display: grid; }
+[data-page=index] #index { display: block; }
 [data-page=lesson] #text, [data-page=lesson] #calc, [data-page=calc] #calc { display: block; }
 
 /* Roadmap: a contour going around zero on the portrait of f(z) = z */
@@ -83,6 +84,20 @@ table { border-collapse: collapse; font-size: 18px; } th, td { text-align: left;
 .reply { margin-top: 10px; padding-left: 14px; border-left: 3px solid var(--accent); }
 .book { margin: 34px 0 0; color: var(--soft); font-size: 17px; }
 
+/* Search and cheat sheet */
+#index { max-width: 860px; margin: 0 auto; padding: 40px 28px 80px; }
+#index input { width: 100%; font: 21px var(--math); color: var(--ink); background: var(--bg); border: 1px solid var(--soft); border-radius: 8px; padding: 10px 14px; }
+#index h2 { font: 700 24px/1.25 var(--math); margin: 38px 0 10px; }
+.found a { display: block; padding: 12px 8px; border-bottom: 1px solid var(--line); text-decoration: none; overflow-x: auto; } .found a:hover { background: var(--wash); }
+.found .where { display: block; font-size: 16px; margin: 0; } .found small { display: block; font-size: 17px; color: var(--soft); }
+#index details { border-top: 1px solid var(--line); } #index summary { cursor: pointer; padding: 11px 0; font-size: 20px; }
+.cards { columns: 2 340px; column-gap: 16px; padding-bottom: 12px; }
+.cards .def { break-inside: avoid; margin: 0 0 14px; padding: 12px 16px; font-size: 17px; overflow-x: auto; } .cards h3 { font: 700 18px/1.35 var(--math); margin: 0 0 6px; }
+.cards p { margin: 0 0 10px; } .cards a { color: var(--soft); font-size: 15px; }
+.terms { list-style: none; margin: 0; padding: 0; columns: 3 220px; column-gap: 24px; font-size: 17px; } .terms li { break-inside: avoid; padding: 3px 0; }
+.terms .letter { font: 700 20px var(--math); padding-top: 12px; break-after: avoid; } .terms span { color: var(--soft); }
+.target { animation: target 2.4s; } @keyframes target { from { background: color-mix(in srgb, var(--accent) 30%, transparent); } }
+
 /* Problems */
 .task { position: relative; border: 1px solid var(--line); border-radius: 10px; padding: 14px 20px 16px; margin: 20px 0; }
 .task .label { margin: 0 0 4px; color: var(--soft); font-size: 16px; }
@@ -111,12 +126,14 @@ article details[open] > summary { margin-bottom: 6px; }
 article details:not(.contents)[open] { border-left: 3px solid var(--line); padding-left: 17px; }
 .contents { margin-bottom: 20px; } .contents ol { margin: 0; } .contents button { background: none; border: 0; padding: 3px 0; text-align: left; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
 .contents button:hover { text-decoration-color: var(--ink); }
-article h2 { scroll-margin-top: calc(var(--bar) + 14px); }
+article h2, article > .target { scroll-margin-top: calc(var(--bar) + 14px); }
 article ol { margin: 0 0 14px; padding-left: 24px; }
 .count { flex-basis: 100%; margin: 0; color: var(--soft); }
 .settings { margin-left: auto; display: flex; align-items: center; gap: 6px; }
-.settings button { background: none; border: 1px solid var(--line); border-radius: 7px; padding: 3px 10px; font-size: 17px; min-width: 38px; }
-.settings button:hover { background: var(--wash); }
+.settings button, #find { background: none; border: 1px solid var(--line); border-radius: 7px; padding: 3px 10px; font-size: 17px; min-width: 38px; }
+.settings button:hover, #find:hover { background: var(--wash); }
+#find { align-self: center; display: grid; place-items: center; height: 34px; } #find[aria-current] { border-color: var(--accent); }
+#find svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 .why { padding: 8px 16px 0; font-size: 18px; } .why p { margin: 0 0 8px; }
 .end { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--line); }
 .end a, .end button { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 9px 16px; text-decoration: none; }
@@ -169,7 +186,7 @@ article ol { margin: 0 0 14px; padding-left: 24px; }
 @media (max-width: 520px) {
   .brand { display: none; }
   .bar { gap: 6px; padding: 0 8px; } nav { gap: 0; } nav a { padding: 0 7px; font-size: 16px; }
-  .settings { gap: 4px; } .settings button { min-width: 34px; padding: 3px 6px; }
+  .settings { gap: 4px; } .settings button, #find { min-width: 32px; padding: 3px 6px; } #index { padding: 24px 16px 60px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } #calc { --slide: 0s !important; } }
 /* A phone on its side: half a screen is of no use, so the half is the whole. */

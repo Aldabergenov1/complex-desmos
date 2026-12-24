@@ -1,9 +1,10 @@
-// Pages: #  roadmap,  #lesson/<id>  lesson,  #calc  or  #calc/<scene>  calculator.
-// The build puts next to this script: LESSONS: { ru: [{ id, title, stage, short, tasks }], en: […] }, the lesson texts
+// Pages: #  roadmap,  #lesson/<id>  or  #lesson/<id>/<block>  lesson,  #calc  or  #calc/<scene>  calculator,  #index  search and cheat sheet.
+// The build puts next to this script: LESSONS: { ru: [{ id, title, stage, short, tasks, terms }], en: […] }, the lesson texts
 // in <script type="text/html">, and katex.
 
 import { TEXT } from './text.js';
 import { createSheet } from './sheet.js';
+import { createGuide } from './guide.js';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -213,11 +214,32 @@ const setup = {
   },
 };
 
+// ---------- search and cheat sheet ----------
+
+const lessonSource = (id) => document.querySelector(`script[data-lang="${lang}"][data-id="${id}"]`).textContent;
+
+const guides = {}; // one for a language, built at the first visit
+function showGuide() {
+  if (!guides[lang]) {
+    const box = el('div');
+    guides[lang] = { box, show: createGuide({ page: box, el, typeset, lessons: lessons(), source: lessonSource, t: t() }) };
+  }
+  $('index').replaceChildren(guides[lang].box);
+  guides[lang].show();
+}
+window.addEventListener('keydown', (e) => {
+  if (e.key !== '/' || e.ctrlKey || e.metaKey || e.target.closest?.('input, textarea, select')) return;
+  e.preventDefault();
+  location.hash = 'index';
+});
+
 // ---------- lesson ----------
 
-function openLesson(id) {
+/** block: number of the block to stop at, when the reader comes from the search. */
+function openLesson(id, block) {
   const list = lessons(), k = list.findIndex((l) => l.id === id), lesson = list[k];
-  const article = typeset(el('article', { innerHTML: document.querySelector(`script[data-lang="${lang}"][data-id="${id}"]`).textContent }));
+  const article = typeset(el('article', { innerHTML: lessonSource(id) }));
+  const target = article.children[block]; // before anything is added to the article
   const count = el('p', { className: 'count' });
   const mark = button('', 'mark-done', () => { if (marked.has(id)) marked.delete(id); else marked.add(id); progress(); });
 
@@ -263,7 +285,8 @@ function openLesson(id) {
   progress();
   $('text').replaceChildren(article);
   sheet.fold();
-  showScene(article.querySelector('[data-scene]'));
+  showScene(target?.dataset.scene ? target : article.querySelector('[data-scene]'));
+  return target;
 }
 
 // ---------- language, theme, navigation ----------
@@ -279,6 +302,8 @@ function applySettings() {
   document.querySelector('[data-tab=map]').textContent = phone.matches ? t().mapShort : t().map;
   $('lang').textContent = lang === 'en' ? 'RU' : 'EN';
   $('lang').title = t().language;
+  $('find').title = t().guide;
+  $('find').setAttribute('aria-label', t().guide);
   $('theme').textContent = '◐';
   $('theme').title = t().theme;
   $('theme').setAttribute('aria-label', t().theme);
@@ -296,20 +321,30 @@ $('theme').onclick = () => {
 
 async function route(sameSpot) {
   const [page, ...tail] = location.hash.slice(1).split('/'), arg = tail.join('/');
-  const known = page === 'lesson' && lessons().some((l) => l.id === arg);
-  const name = known ? 'lesson' : page === 'calc' ? 'calc' : 'map';
+  const id = tail[0], known = page === 'lesson' && lessons().some((l) => l.id === id);
+  const name = known ? 'lesson' : ['calc', 'index'].includes(page) ? page : 'map';
   document.body.dataset.page = name;
   sleepOrWake();
-  if (known) { lastLesson = arg; store.set('contour-last', arg); }
+  if (known) { lastLesson = id; store.set('contour-last', id); }
   const n = Math.max(0, lessons().findIndex((l) => l.id === lastLesson));
   $('tab-lesson').href = `#lesson/${lessons()[n].id}`;
   $('tab-lesson').textContent = t().lesson(n + 1);
   for (const a of document.querySelectorAll('[data-tab]')) if (a.dataset.tab === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-  document.title = known ? `${lessons()[n].title}: ${t().brand}` : name === 'calc' ? `${t().calc}: ${t().brand}` : t().site;
+  if (name === 'index') $('find').setAttribute('aria-current', 'page'); else $('find').removeAttribute('aria-current');
+  document.title = name === 'index' ? `${t().guide}: ${t().brand}` : known ? `${lessons()[n].title}: ${t().brand}` : name === 'calc' ? `${t().calc}: ${t().brand}` : t().site;
   // When the language changes, stay at the same fraction of the page.
   const spot = sameSpot === true ? window.scrollY / Math.max(1, document.documentElement.scrollHeight) : 0;
   if (name === 'map') showMap();
-  else if (known) openLesson(arg);
+  else if (name === 'index') showGuide();
+  else if (known) {
+    const target = openLesson(id, sameSpot === true ? undefined : tail[1]);
+    if (target) {
+      if (target.tagName === 'DETAILS') target.open = true;
+      target.classList.add('target');
+      target.scrollIntoView({ block: 'start', behavior: 'instant' });
+      return;
+    }
+  }
   else if (sameSpot !== true) { const calc = await calculator(); if (document.body.dataset.page === 'calc') calc.calculator(arg); }
   window.scrollTo({ top: spot * document.documentElement.scrollHeight, behavior: 'instant' });
 }

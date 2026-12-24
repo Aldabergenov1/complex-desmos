@@ -42,7 +42,7 @@ console.log(`contour.html: ${(html.length / 1024).toFixed(0)} KB`);
 const { readCourse } = await import('./site/course.mjs');
 const course = readCourse();
 const closeSafe = (text) => text.replaceAll('</script', '<\\/script');
-const list = Object.fromEntries(Object.entries(course).map(([lang, all]) => [lang, all.map(({ id, title, stage, short, tasks, book }) => ({ id, title, stage, short, tasks, book }))]));
+const list = Object.fromEntries(Object.entries(course).map(([lang, all]) => [lang, all.map(({ id, title, stage, short, tasks, book, terms }) => ({ id, title, stage, short, tasks, book, terms }))]));
 const texts = Object.entries(course).flatMap(([lang, all]) => all.map((l) => `<script type="text/html" data-lang="${lang}" data-id="${l.id}">${closeSafe(l.html)}</script>`)).join('\n');
 
 const font = (file) => `url(data:font/woff2;base64,${readFileSync(new URL(`vendor/katex/${file}`, root)).toString('base64')}) format("woff2")`;

@@ -2,6 +2,7 @@ title: The integral as a flux
 stage: The integral
 short: The Pólya field: a pole is a source of water
 book: 10.1, 11.1, 11.2.1–11.2.5
+terms: Pólya field; flux; source
 
 It is often said that a contour integral has no visual meaning. It does: the real part is the work of a vector field, the imaginary part is the flux through the contour. The idea belongs to George Pólya. If you picture the field as flowing water, Cauchy's theorem says: if no water is added inside the contour, as much flows out as flows in.
 

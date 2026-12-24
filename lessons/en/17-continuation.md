@@ -2,6 +2,7 @@ title: Analytic continuation
 stage: Analyticity
 short: A tiny piece of a function knows all of it
 book: 5.2, 5.11
+terms: Schwarz function
 
 A smooth real function can be continued beyond the end of a segment in any way you like. An analytic one only in a single way. Once you know it on a tiny arc, it is already determined everywhere you can get to.
 

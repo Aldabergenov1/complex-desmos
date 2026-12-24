@@ -2,6 +2,7 @@ title: Roots and polygons
 stage: The plane and functions
 short: A polynomial as a product of arrows
 book: 1.1.2, 1.3.5, 2.2
+terms: fundamental theorem of algebra
 
 A polynomial is given by its coefficients, but they show almost nothing. It is better to look at the roots: every factor $z-c$ is an arrow from the root $c$ to the point $z$.
 

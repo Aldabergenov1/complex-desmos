@@ -2,6 +2,7 @@ title: Critical points
 stage: Analyticity
 short: Where angles multiply and where branches come from
 book: 4.7, 5.11.2, 7.4.1
+terms: saddle; Lambert function
 
 Angles are preserved wherever $f'\ne0$. What happens where $f'=0$? There are few such points, but without them one cannot explain why a root has several branches or why the relief has mountain passes.
 

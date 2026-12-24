@@ -2,6 +2,7 @@ title: Inversion
 stage: The plane and functions
 short: Reflection in a round mirror
 book: 3.2, 3.3
+terms: symmetric points
 
 Everyone knows reflection in a line. What if the mirror is round? Almost everything survives: circles stay circles or become lines, and the size of angles does not change. At the end of the lesson inversion solves two old problems of geometry, one about a chain of circles and one about an inscribed quadrilateral.
 
@@ -34,7 +35,7 @@ The sides of the triangle became arcs of circles, and all these circles pass thr
 
 Take two points $a$, $b$ and their images. From $|qa||qa^*|=|qb||qb^*|$ we get $\frac{|qa|}{|qb|}=\frac{|qb^*|}{|qa^*|}$, and the angle at $q$ is shared.
 
-::: def Lemma
+::: def Similar triangles under inversion
 The triangles $aqb$ and $b^*qa^*$ are similar, so the angle at $a$ equals the angle at $b^*$. Distances change as follows:
 $$|a^*b^*|=\frac{R^2}{|qa|\,|qb|}\,|ab|.$$
 :::
@@ -43,7 +44,7 @@ $$|a^*b^*|=\frac{R^2}{|qa|\,|qb|}\,|ab|.$$
 
 **A circle that misses the center.** Let $ab$ be its diameter on a ray from $q$, and $c$ any point. The angle $acb$ is right, and $\angle acb=\angle qcb-\angle qca$. By the lemma $\angle qcb=\angle qb^*c^*$ and $\angle qca=\angle qa^*c^*$. The angle $qb^*c^*$ is exterior for the triangle $a^*b^*c^*$, so the difference is exactly $\angle b^*c^*a^*$. It is right as well, and we have a circle again.
 
-::: def Main properties
+::: def Properties of inversion
 Inversion sends lines and circles to lines and circles. The size of angles is preserved, their direction is reversed. Points symmetric with respect to a circle $C$ go to points symmetric with respect to its image.
 :::
 

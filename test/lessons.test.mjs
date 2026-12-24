@@ -7,6 +7,7 @@ import { buildScene } from '../src/scene.js';
 import { checkAnswer, checkScene } from '../src/answers.js';
 import { imageOf } from '../src/draw.js';
 import { EN } from '../src/i18n.js';
+import { find, placeOf } from '../site/search.js';
 import { EXAMPLES } from '../src/examples.js';
 
 const { ru, en } = readCourse();
@@ -16,7 +17,7 @@ const scene = (rows) => buildScene(rows.map((r, id) => ({ id, text: text(r) })))
 const close = (v, w, msg, eps = 1e-7) => assert.ok(v && Math.hypot(v[0] - w[0], v[1] - w[1]) < eps, `${msg}: ${v} instead of ${w}`);
 const last = (...rows) => { const it = scene(rows).items.at(-1); assert.equal(it.error, undefined, `${rows}: ${it.error}`); return it; };
 
-const BEYOND = new Set(['laplace', 'inverse-laplace', 'transfer', 'nyquist', 'gamma', 'zeta', 'functional-equation', 'primes', 'riemann-surfaces', 'two-periods', 'weierstrass', 'elliptic-curves']); // topics the book does not cover
+const BEYOND = new Set(['laplace', 'inverse-laplace', 'transfer', 'nyquist', 'gamma', 'zeta', 'functional-equation', 'primes', 'riemann-surfaces', 'two-periods', 'weierstrass', 'elliptic-curves', 'mittag-leffler', 'saddle', 'fourier']); // topics the book does not cover
 
 ru.forEach((lesson, k) => {
   test(lesson.title, () => {
@@ -77,7 +78,7 @@ test('calculator tasks are solvable', () => {
     curvature: ['q = 1'], continuation: ['c = 1-i'], maximum: ['p = exp(πi/4)'],
     'clever-contours': ['u = π/2'], 'series-sums': ['γ = circle(1.5, 0.8)'], coefficients: ['r = 5'],
     antiderivative: ['b = 0+1i'], multipoles: ['k = -2'], index: ['γ = circle(0, 2)'],
-    'vector-field': ['γ = circle(-1, 0.5)'], flows: ['k = 2'], harmonic: ['k = -3'], 'riemann-surfaces': ['γ = circle(0, 2)'], 'two-periods': ['a = 2'], weierstrass: ['T = 0+1i'], 'elliptic-curves': ['p = 1.18799'], gamma: ['x = 1.4616'], zeta: ['s = 1.7286'], 'functional-equation': ['w = 14.1347'], primes: ['T = 27'], laplace: ['p = 0+1i'], 'inverse-laplace': ['p = -1/π+2i'], transfer: ['k = ln(20)/sqrt(π^2+ln(20)^2)'], nyquist: ['k = 18'], 'sphere-geometry': ['b = exp(πi/3)'], rotations: ['p = (1+i)/(1+sqrt(3))'], 'hyperbolic-plane': ['c = 1.5'], 'hyperbolic-motions': ['R = sqrt(2-sqrt(3))'], images: ['k = 2.2sin(0.3)'], dirichlet: ['a = i(1+sqrt(2))'], 'riemann-map': ['p = (2.32-sqrt(1.3824))/2'], 'real-integrals': ['f(z) = 1/(z^2+4z+5)'],
+    'vector-field': ['γ = circle(-1, 0.5)'], flows: ['k = 2'], harmonic: ['k = -3'], 'riemann-surfaces': ['γ = circle(0, 2)'], 'two-periods': ['a = 2'], weierstrass: ['T = 0+1i'], 'elliptic-curves': ['p = 1.18799'], 'mittag-leffler': ['k = -1'], saddle: ['h = 2'], fourier: ['w = π'], gamma: ['x = 1.4616'], zeta: ['s = 1.7286'], 'functional-equation': ['w = 14.1347'], primes: ['T = 27'], laplace: ['p = 0+1i'], 'inverse-laplace': ['p = -1/π+2i'], transfer: ['k = ln(20)/sqrt(π^2+ln(20)^2)'], nyquist: ['k = 18'], 'sphere-geometry': ['b = exp(πi/3)'], rotations: ['p = (1+i)/(1+sqrt(3))'], 'hyperbolic-plane': ['c = 1.5'], 'hyperbolic-motions': ['R = sqrt(2-sqrt(3))'], images: ['k = 2.2sin(0.3)'], dirichlet: ['a = i(1+sqrt(2))'], 'riemann-map': ['p = (2.32-sqrt(1.3824))/2'], 'real-integrals': ['f(z) = 1/(z^2+4z+5)'],
   };
   for (const lesson of ru) {
     const tasks = lesson.scenes.filter((s) => s.checks);
@@ -154,6 +155,12 @@ test('claims made in the experiments', () => {
   // Addition on an elliptic curve is addition of parameters; a chord gives a third point of the curve
   zero('T = 0.3+1.2i', 'u = 0.2+0.3i', 'v = 0.45+0.15i', 'wp(u+v, T) - ((dwp(u,T)-dwp(v,T))/(wp(u,T)-wp(v,T)))^2/4 + wp(u,T) + wp(v,T)');
   zero('r = -1.324717957244746', 'X(s) = r+s^2', 'Y(s) = s sqrt(X(s)^2 + r X(s) + r^2 - 1)', 'p = 0.6', 'q = 1.4', 'm = (Y(q)-Y(p))/(X(q)-X(p))', 'x = m^2-X(p)-X(q)', 'y = m(X(p)-x)-Y(p)', 'y^2 - x^3 + x - 1');
+  // Expansion of the tangent, the harmonic numbers; Stirling; the Airy integral and its saddle; the spectrum of a bell
+  close(last('sums(1/n-1/(n+4), 1, 500)').contour.end, [25 / 12, 0], 'harmonic', 0.01);
+  close(last('sums(1/((4n+1)(4n+3)), 0, 480)').contour.end, [Math.PI / 8, 0], 'tangent at 1/4', 2e-4);
+  close(last('sqrt(20π) (10/exp(1))^10').value, [3598695.6, 0], 'Stirling', 1);
+  close(last('γ = path(5exp(5πi/6), i, 5exp(πi/6))', '∮_γ exp(i(z^3/3+z))/(2π) dz').value, [0.1352924163, 0], 'Airy', 1e-8);
+  close(last('γ = segment(-60, 60)', '∮_γ exp(-i z)/(1+z^2) dz').value, [Math.PI / Math.E, 0], 'spectrum of a fraction', 1e-3);
   // Reflection formulas of gamma and zeta, the explicit formula at x = 12 with ten zeros
   zero('q = 0.3+0.4i', 'gamma(q) gamma(1-q) - π/sin(π q)');
   zero('L(z) = π^(-z/2) gamma(z/2) zeta(z)', 'p = 0.3+5i', 'L(p) - L(1-p)');
@@ -195,6 +202,19 @@ test('claims made in the experiments', () => {
 test('a distance between points is not drawn as a point, a product of points is', () => {
   const { byName } = scene(['p = 1+i', 'q = 1-i', 'w = p q', 'r = |p-q|', 'u = p/|p|']);
   assert.deepEqual(['w', 'r', 'u'].map((n) => byName.get(n).derivedPoint), [true, false, true]);
+});
+
+test('search: word forms, order of the results, index entries', () => {
+  const plain = (html) => html.replace(/<(\w+) class="tex[^>]*>[^<]*<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ');
+  const parts = [{ title: 'Поток', text: 'Здесь пригодится лемма Жордана.', kind: 'text' }, { title: 'Лемма Жордана', text: 'Дуга исчезает', kind: 'def' }, { title: 'Леммы', text: 'Имени Жордана тут нет, лемма другая', kind: 'text' }];
+  for (const q of ['лемма Жордана', 'лемме жордана', 'Жордан лемма']) assert.equal(find(q, parts)[0].title, 'Лемма Жордана', q);
+  assert.equal(find('лемма Жордана', parts)[1].title, 'Поток');
+  assert.deepEqual([find('', parts), find('матрица', parts)], [[], []]);
+  assert.equal(placeOf('леммой Жордана', parts[0].text), 17);
+  ru.forEach((lesson, k) => {
+    assert.equal(lesson.terms.length, en[k].terms.length, lesson.id);
+    for (const l of [lesson, en[k]]) for (const term of l.terms) assert.ok(find(term, [{ title: '', text: plain(l.html), kind: 'text' }]).length, `${l.id}: ${term}`);
+  });
 });
 
 test('every interface string has a translation', () => {

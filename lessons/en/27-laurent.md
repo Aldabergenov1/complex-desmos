@@ -2,6 +2,7 @@ title: Singular points and Laurent series
 stage: Residues
 short: Three kinds of singularities and how they differ
 book: 7.8.2, 9.4, 11.2.10
+terms: removable singularity; essential singularity; principal part
 
 Three functions are not defined at zero: $\frac{\sin z}z$, $\frac1{z^2}$ and $e^{1/z}$. The first can be repaired by adding one number. The second goes to infinity. The third takes almost every value near zero, and infinitely many times. If a function is analytic around the point $a$ but not defined at $a$ itself, such a point is called an isolated singularity. There are only three kinds, and a series tells them apart.
 

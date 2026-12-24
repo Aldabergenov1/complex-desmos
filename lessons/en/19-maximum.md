@@ -2,6 +2,7 @@ title: The maximum principle and the Schwarz lemma
 stage: Analyticity
 short: Why the image does not spill over the boundary
 book: 7.5.3, 7.6, 7.7
+terms: minimum principle
 
 The maximum principle from lesson {{winding}} sounds modest: $|f|$ is largest only on the boundary. But it gives the fundamental theorem of algebra, Liouville's theorem and even a lemma about distances in hyperbolic geometry.
 

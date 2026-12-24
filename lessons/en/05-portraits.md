@@ -2,6 +2,7 @@ title: A function as a picture
 stage: The plane and functions
 short: Reading the colors: zeros and poles
 book: 2.1, 2.2.3, 7.3
+terms: phase portrait
 
 You cannot draw the graph of a function $f\colon\mathbb C\to\mathbb C$: it needs four dimensions, two for the input and two for the output. But one plane and color are enough. Leave the point $z$ where it is and color it according to the value $f(z)$. The result is called a phase portrait.
 

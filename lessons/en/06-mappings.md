@@ -33,6 +33,10 @@ The $w$ plane with $f(\gamma)$ is at the bottom right. Press Trace: the orange p
 Drag the circle by its center until zero is outside. The image stops winding around zero.
 :::
 
+::: try A whole region
+Now the whole rectangle is covered with squares. Press Deform and watch the mesh bend smoothly. White and black lines cross at right angles everywhere except zero: the angle there has become straight. Drag the vertex from zero to the left across the imaginary axis, and the image starts to cover itself. The mesh can be turned on for any function in the list under the picture, and without a closed contour it covers the whole visible plane.
+:::
+
 ## Turns count zeros and poles
 
 ::: def The argument principle
@@ -68,7 +72,7 @@ Move $a$: the radius of the circle $f(\gamma)$ is $e^a$. The horizontal segment 
 
 For $f(z)=\frac1z$ the modulus is inverted and the angle changes sign. The inside of the unit disk swaps with the outside, and zero goes to infinity.
 
-::: def Property
+::: def Circles under $1/z$
 The map $\frac1z$ sends lines and circles to lines and circles. The image is a line exactly when the original passes through zero.
 :::
 

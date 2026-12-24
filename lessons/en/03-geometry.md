@@ -13,7 +13,7 @@ $$z\to m(z-c)+c=mz+c(1-m).$$
 
 It has the form $mz+b$ again. The converse is true as well.
 
-::: def Claim
+::: def Fixed point of a rotation with stretching
 If $m\ne1$, then $f(z)=mz+b$ is a rotation by $\arg m$ with stretching by $|m|$ about the fixed point
 $$c=\frac{b}{1-m}.$$
 If $m=1$, it is a shift.

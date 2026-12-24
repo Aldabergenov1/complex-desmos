@@ -120,9 +120,9 @@ export function traceAt(trace, s) {
 
 const SAMPLES = 900;
 
-/** Image of a contour: points f(z) and the winding number around zero (null if the contour is open or f jumps). */
+/** Image of a contour: source points z in from, points f(z) and the winding number around zero (null if the contour is open or f jumps). */
 export function imageOf(f, contour) {
-  const points = Array.from({ length: SAMPLES + 1 }, (_, k) => f(contour.at(k / SAMPLES)));
+  const from = Array.from({ length: SAMPLES + 1 }, (_, k) => contour.at(k / SAMPLES)), points = from.map(f);
   let turn = 0, broken = !contour.closed;
   for (let k = 1; k <= SAMPLES; k++) {
     let d = phase(points[k]) - phase(points[k - 1]);
@@ -130,7 +130,7 @@ export function imageOf(f, contour) {
     if (!(Math.abs(d) < 1)) broken = true; // a cut, a pole or a zero on the contour
     turn += d;
   }
-  return { points, turns: broken ? null : Math.round(turn / (2 * Math.PI)) + 0 };
+  return { from, points, turns: broken ? null : Math.round(turn / (2 * Math.PI)) + 0 };
 }
 
 /** Draws the image; s is the traversed fraction of the contour. A point w has the portrait color of its preimage. */

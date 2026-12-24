@@ -2,6 +2,7 @@ title: Real integrals
 stage: Residues
 short: What it is all for: integrals you cannot get otherwise
 book: 9.3.3, 9.3.5, 9.5
+terms: Dirichlet integral
 
 Richard Feynman once bet his colleagues that he could do by other methods any integral for which they needed contours. He lost the bet. The method he competed with is this. Turn a real integral into a piece of a closed contour. The whole contour is computed with residues, and the extra piece either tends to zero or can be expressed through the original integral.
 
@@ -9,7 +10,7 @@ Richard Feynman once bet his colleagues that he could do by other methods any in
 
 Let $f=\frac PQ$ be rational, let $Q$ have no zeros on the real axis, and let the degree of $Q$ exceed the degree of $P$ by at least $2$.
 
-::: def The rule
+::: def Integral over the line by residues
 $$\int_{-\infty}^{\infty}f(x)\,dx=2\pi i\sum_{\operatorname{Im}a>0}\operatorname{Res}_af.$$
 The sum runs over the poles in the upper half-plane.
 :::
@@ -122,7 +123,7 @@ The integral sees only the pole inside the circle. Stretch the circle to radius 
 
 The function $\pi\cot\pi z$ has simple poles at all the integers, and every residue is $1$ (example 2 of lesson {{residues}}). Multiply it by $f(z)$: the residue at $n$ becomes $f(n)$. The sum of a series has turned into a sum of residues.
 
-::: def The rule
+::: def Sum of a series by residues
 If $|f(z)|\le\frac{C}{|z|^2}$ for large $|z|$, then the sum of all residues of $\pi\cot(\pi z)f(z)$ is zero. So the sum of $f(n)$ over the integers $n$ (except the poles of $f$) equals minus the sum of the residues at the poles of $f$.
 :::
 

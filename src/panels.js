@@ -3,6 +3,7 @@
 import { drawImage, drawTrace, fitTrace, imageBounds, imageOf } from './draw.js';
 import { riemannSum } from './contour.js';
 import { show } from './format.js';
+import { drawMesh, imageOfRegion, onTheWay } from './region.js';
 import { drawRelief, heights } from './relief.js';
 import { drawSheets, lift, sample } from './sheets.js';
 import { drawSphere } from './sphere.js';
@@ -18,16 +19,17 @@ function remember() {
   };
 }
 const ofView = ({ x, y, size }) => [x, y, size];
-const images = remember(), relief = remember(), surfaces = remember(), grids = remember();
+const images = remember(), meshes = remember(), relief = remember(), surfaces = remember(), grids = remember();
 
 /**
  * draw(plane, now) paints one frame.
- *   now: { scene, plotted, points, active, view, turn, s, steps, fit }
+ *   now: { scene, plotted, points, active, view, turn, s, steps, mesh, fit }
  *     plotted: the row whose portrait is shown, or null; active: the row of the chosen integral, or undefined;
- *     s: traversed fraction; fit: { scale }, memory of the zoom, scale = 0 fits anew.
- * Returns { title, empty, walk, marks, stepped }, every field may be missing:
+ *     s: traversed fraction; mesh: one of MESHES, how to cover the region; fit: { scale }, memory of the zoom, scale = 0 fits anew.
+ * Returns { title, empty, walk, marks, stepped, meshed, deforms, under }, every field may be missing:
  *   empty: a hint instead of a picture; walk: contours along which s runs, without them the slider is hidden;
- *   marks: points to show on the main plane; stepped: the choice of the number of steps makes sense.
+ *   marks: points to show on the main plane; stepped, meshed: the choice of the number of steps, of the mesh makes sense;
+ *   deforms: s runs along the deformation of the plane, not along contours; under(plane): what to add to the main plane.
  * turns: the panel shows a body that is turned by dragging.
  */
 export const PANELS = { // the order is stored in links to scenes: add new panels at the end
@@ -49,9 +51,10 @@ export const PANELS = { // the order is stored in links to scenes: add new panel
   },
 
   image: {
-    draw(plane, { scene, plotted, s, fit }) {
+    draw(plane, { scene, plotted, view, s, mesh: kind, fit }) {
       const list = plotted ? contours(scene) : [];
-      if (!list.length) return { title: T`Плоскость w = f(z)`, empty: T`Нужны функция с включённым портретом и контур. Здесь появится образ контура.` };
+      if (plotted && kind !== 'none') return deformation(plane, scene, plotted, list, view, s, kind, fit);
+      if (!list.length) return { meshed: Boolean(plotted), title: T`Плоскость w = f(z)`, empty: T`Нужны функция с включённым портретом и контур. Здесь появится образ контура.` };
       const curves = images([scene, plotted], () => list.map((it) => imageOf(value(plotted), it.contour)));
       const turns = curves.length === 1 ? curves[0].turns : null;
       fitTrace(plane, imageBounds(curves), fit);
@@ -59,7 +62,7 @@ export const PANELS = { // the order is stored in links to scenes: add new panel
       curves.forEach((m, k) => drawImage(plane, m, s, list[k].name && `${plotted.name || 'f'}(${list[k].name})`));
       plane.dot([0, 0], 3.5, colors.ink, null);
       return {
-        walk: list.map((it) => it.contour),
+        meshed: true, walk: list.map((it) => it.contour),
         title: turns === null ? T`Плоскость w = f(z)` : T`Плоскость w, оборотов вокруг нуля: ${turns}`.replace('-', '−'),
       };
     },
@@ -108,6 +111,27 @@ export const PANELS = { // the order is stored in links to scenes: add new panel
     },
   },
 };
+
+/** The region with its mesh and all contours on the way from z to f(z). */
+function deformation(plane, scene, plotted, list, view, s, kind, fit) {
+  const f = value(plotted), region = list.map((it) => it.contour);
+  // With a closed contour the region does not depend on the view, and moving the plane computes nothing.
+  const inputs = region.some((c) => c.closed) ? [] : ofView(view);
+  const mesh = meshes([scene, plotted, kind, ...inputs], () => imageOfRegion(f, kind, region, view));
+  const curves = images([scene, plotted], () => region.map((c) => imageOf(f, c)));
+  const moved = curves.map((m) => ({ ...m, points: m.points.map((w, k) => onTheWay(m.from[k], w, s)) }));
+  if (s < 1) fit.scale = 0; // the picture follows the deformation without steps
+  fitTrace(plane, imageBounds([...moved, { points: mesh.tiles.flatMap((t) => t.to.map((w, k) => onTheWay(t.from[k], w, s))) }]), fit);
+  plane.axes({ line: colors.grid, axis: colors.axis, text: colors.label });
+  drawMesh(plane, mesh, s);
+  moved.forEach((m, k) => drawImage(plane, m, 1, list[k].name && (s < 1 ? list[k].name : `${plotted.name || 'f'}(${list[k].name})`)));
+  plane.dot([0, 0], 3.5, colors.ink, null);
+  return {
+    meshed: true, deforms: true,
+    title: s < 1 ? T`Деформация: ${Math.round(100 * s)}%` : T`Область на плоскости w = f(z)`,
+    under: (main) => drawMesh(main, mesh, 0, false),
+  };
+}
 
 const contours = (scene) => scene.items.filter((it) => it.contour);
 const value = (item) => (z) => item.fn([z]);

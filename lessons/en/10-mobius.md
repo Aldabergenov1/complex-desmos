@@ -2,6 +2,7 @@ title: The Riemann sphere and Möbius transformations
 stage: The plane and functions
 short: Infinity becomes an ordinary point
 book: 3.1, 3.4–3.6
+terms: Riemann sphere
 
 The function $\frac1z$ sends zero to infinity and infinity to zero. That sounds like cheating: the plane has no such point. Let us do it honestly: add one point $\infty$ and roll the plane up into a sphere. On the sphere lines and circles turn out to be the same thing.
 
@@ -64,7 +65,7 @@ On the plane you see two zeros and one pole. Turn the top of the sphere toward y
 
 Recall inversion from lesson {{inversion}}.
 
-::: def Inversion
+::: def Inversion in the unit circle
 The point $z^*$ lies on the same ray from zero as $z$, and $|z|\cdot|z^*|=1$. As a formula: $z^*=\dfrac1{\bar z}$.
 :::
 
@@ -80,7 +81,7 @@ $\sigma$ goes to itself. Move $\gamma$: its image is a circle too. When $\gamma$
 
 ## Möbius transformations
 
-::: def Definition
+::: def Möbius transformation
 $$M(z)=\frac{az+b}{cz+d},\qquad ad-bc\ne0.$$
 They are also called linear fractional transformations. For $c\neq0$ we set $M\left(-\frac dc\right)=\infty$ and $M(\infty)=\frac ac$. This is a one-to-one map of the sphere onto itself.
 :::
@@ -101,7 +102,7 @@ The reason is that a point of the sphere can be written as a ratio $z=\frac{u}{v
 
 The formula has four numbers, but a common factor cancels, so three remain. That is why the images of three points determine $M$.
 
-::: def A ready formula
+::: def The map through three points
 The map that sends $p\to0$, $q\to1$, $r\to\infty$:
 $$M(z)=\frac{(z-p)(q-r)}{(z-r)(q-p)}.$$
 :::

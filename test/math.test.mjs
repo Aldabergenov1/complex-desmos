@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lift } from '../src/sheets.js';
 import { Portrait } from '../src/portrait.js';
+import { createHistory } from '../src/history.js';
+import { imageOfRegion } from '../src/region.js';
 import { buildScene } from '../src/scene.js';
 import { riemannSum } from '../src/contour.js';
 import * as C from '../src/complex.js';
@@ -215,4 +217,39 @@ test('portrait survives the loss of the GPU without a reload', () => {
   assert.deepEqual([compiled, drawn], [1, 2]);
   lost = false; canvas.dispatchEvent(new Event('webglcontextrestored')); draw();
   assert.deepEqual([asked, compiled, drawn], [1, 2, 3]);
+});
+
+test('undo and redo', () => {
+  const h = createHistory(3), at = (key) => ({ key });
+  h.reset(at('a'));
+  assert.equal(h.undo(), null);
+  for (const k of ['b', 'b', 'c']) h.record(at(k));
+  assert.deepEqual([h.undo().key, h.undo().key, h.canUndo, h.redo().key, h.canRedo], ['b', 'a', false, 'b', true]);
+  h.record(at('d'));
+  assert.equal(h.redo(), null);
+  for (const k of ['e', 'f', 'g']) h.record(at(k));
+  assert.deepEqual([h.undo().key, h.undo().key, h.undo().key, h.undo()], ['f', 'e', 'd', null]);
+});
+
+test('image of a region: only the inside, a hole stays a hole, a cut and a pole tear the mesh', () => {
+  const region = (kind, f, ...rows) => {
+    const s = scene(`f(z) = ${f}`, ...rows), view = { x: 0, y: 0, size: 2 };
+    return imageOfRegion((z) => s.items[0].fn([z]), kind, s.items.slice(1).map((it) => it.contour), view);
+  };
+  const area = (tiles, side) => tiles.reduce((sum, t) => {
+    const p = t[side];
+    return sum + Math.abs(p.reduce((a, z, k) => { const w = p[(k + 1) % p.length]; return a + (z[0] * w[1] - w[0] * z[1]) / 2; }, 0));
+  }, 0);
+  const near = (a, b, part = 0.01) => assert.ok(Math.abs(a - b) < part * b, `${a} instead of ${b}`);
+  for (const kind of ['cells', 'rays']) {
+    const disk = region(kind, 'z^2', 'circle(0, 1)');
+    near(area(disk.tiles, 'from'), Math.PI);
+    near(area(disk.tiles, 'to'), 2 * Math.PI, 0.02); // the disk is covered twice
+    near(area(region(kind, '2z', 'circle(0, 2)', 'circle(0, 1, -1)').tiles, 'to'), 12 * Math.PI);
+  }
+  near(area(region('cells', 'z').tiles, 'from'), 16);
+  // The image of ln has no tile across the cut, the image of 1/z none around the pole
+  for (const { to } of region('cells', 'ln(z)', 'circle(0.03, 1.51)').tiles) assert.ok(Math.max(...to.map((w) => w[1])) - Math.min(...to.map((w) => w[1])) < 3.2);
+  const pole = region('cells', '1/(z-0.03-0.02i)', 'circle(0, 1)');
+  assert.ok(pole.tiles.length > 100 && pole.tiles.every(({ from }) => !(Math.min(...from.map((z) => z[0])) < 0.03 && Math.max(...from.map((z) => z[0])) > 0.03 && Math.min(...from.map((z) => z[1])) < 0.02 && Math.max(...from.map((z) => z[1])) > 0.02)));
 });

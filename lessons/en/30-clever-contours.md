@@ -2,6 +2,7 @@ title: A contour for the problem
 stage: Residues
 short: A sector, a keyhole and a turned ray
 book: 9.3.3, 9.5
+terms: Fresnel integrals; keyhole
 
 A semicircle does not work for $\displaystyle\int_0^\infty\frac{dx}{1+x^3}$. The function is not even, and on the negative half-axis it has a pole at $-1$. So another contour is needed. It is always chosen by the same rule: the extra piece must either vanish or repeat the original integral with a known factor.
 

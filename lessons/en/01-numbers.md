@@ -2,6 +2,7 @@ title: Complex numbers
 stage: The plane and functions
 short: Multiplication rotates and stretches
 book: 1.1–1.3
+terms: modulus; conjugate
 
 Complex numbers are usually introduced as "the square root of minus one", and it stays unclear what that is. On the plane you can see it: a number is a point, addition shifts it like a vector, and multiplication rotates and stretches the whole plane.
 
@@ -49,7 +50,7 @@ To find the angle, draw the point, look at the quadrant, and only then compute a
 
 ## What multiplication does
 
-::: def Claim
+::: def Multiplication in exponential form
 When you multiply, moduli multiply and angles add: $r_1e^{i\varphi_1}\cdot r_2e^{i\varphi_2}=r_1r_2\,e^{i(\varphi_1+\varphi_2)}$.
 :::
 

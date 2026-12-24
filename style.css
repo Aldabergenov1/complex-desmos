@@ -72,7 +72,12 @@ code { font: 15px var(--math); color: var(--ink); }
 .tools button:first-child { border-radius: 6px 0 0 6px; }
 .tools button:last-child { border-radius: 0 6px 6px 0; }
 .tools button[aria-checked=true] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-#home { position: absolute; right: 10px; bottom: 10px; width: 34px; height: 34px; padding: 0; font-size: 18px; }
+.corner { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; }
+.corner button, #save-trace { width: 34px; height: 34px; padding: 0; font-size: 18px; display: grid; place-items: center; }
+.corner button:disabled { display: none; }
+.corner svg, #save-trace svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#save-trace { position: absolute; top: 8px; right: 8px; opacity: .55; }
+#save-trace:hover, #save-trace:focus-visible { opacity: 1; }
 #readout { position: absolute; left: 10px; bottom: 10px; padding: 5px 10px; border-radius: 6px; background: var(--bg); font: 16px var(--math); pointer-events: none; white-space: pre; }
 #readout:empty { display: none; }
 
@@ -153,7 +158,7 @@ html.compact .panels button { padding: 5px 3px; font-size: 14px; }
 
   #more { display: block; position: absolute; z-index: 2; top: 8px; left: 8px; height: 36px; padding: 0 12px; }
   #more.busy { background: var(--accent); border-color: var(--accent); color: #fff; }
-  #home { width: 40px; height: 40px; right: 8px; bottom: 8px; }
+  .corner { right: 8px; bottom: 8px; } .corner button { width: 40px; height: 40px; }
   .tools, html.compact .tools { display: none; top: 50px; left: 8px; right: auto; max-width: calc(100% - 16px); overflow: auto hidden; scrollbar-width: none; }
   .tools.right, html.compact .tools.right { top: 92px; }
   html.tools-open .tools, html.compact.tools-open .tools { display: flex; }

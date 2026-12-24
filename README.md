@@ -4,7 +4,7 @@
 
 A Desmos-like calculator for complex functions: type `f(z) = 1/z`, draw a contour, and see the integral
 together with the broken line it is added up from. It comes with a course in complex analysis:
-53 lessons with live scenes and problems.
+56 lessons with live scenes and problems.
 
 ![A lesson about the sector contour: text on the left, a phase portrait with the contour and the broken line of the integral on the right](docs/lesson-en.jpg)
 
@@ -20,17 +20,19 @@ npm run build
 
 This creates two files. Both open with a double click and work offline in any browser with WebGL2.
 
-- `course.html`: the course site with a roadmap, 53 lessons and a calculator tab.
+- `course.html`: the course site with a roadmap, 56 lessons and a calculator tab.
 - `contour.html`: the calculator alone.
 
 Everything is available in English and Russian, in light and dark themes. The course opens in Russian the first time:
 press **EN** in the top right corner. Your choice and progress are stored in the browser.
 
+The magnifier opens a search over the lessons, an index of terms and a cheat sheet, all made automatically from the `def` blocks.
+
 On a phone the calculator is a sheet at the bottom of a lesson: tap or drag its strip to fold and unfold it, and zoom the
 plane with two fingers.
 
 The order of topics and many explanations follow T. Needham, *Visual Complex Analysis*, 25th Anniversary Edition,
-Oxford University Press, 2023. Lessons based on the book end with the matching section numbers. The last three sections go beyond it: the Laplace transform with control, the gamma and zeta functions, and Riemann surfaces with elliptic functions.
+Oxford University Press, 2023. Lessons based on the book end with the matching section numbers. The last three sections go beyond it: the Laplace transform with control, the gamma and zeta functions, and Riemann surfaces with elliptic functions. The lessons on the Mittag-Leffler expansion and the saddle point method are not from the book either.
 
 ## Syntax
 
@@ -51,6 +53,7 @@ Branches are principal. `1/2z` is read as `(1/2)·z`. Dragging snaps to the grid
 
 The Field button draws the Pólya field, the vector conjugate to f(z). The integral equals the work of the field plus
 i times its flux. The Sphere tab shows contours and the portrait on the Riemann sphere, the Relief tab shows the height |f|,
+the Mesh list on the Image tab covers a region with cells or rays and shows how the function bends it,
 and the Sheets tab draws the Riemann surface of a multivalued function with contours lifted onto it.
 
 ## Development
@@ -74,9 +77,11 @@ The sources are ES modules, so `index.html` opens only through a server (`python
 | `src/answers.js` | checking answers to problems |
 | `src/diff.js` | symbolic derivative |
 | `src/panels.js` | the second plane: one entry per tab |
+| `src/region.js` | a mesh on a region and its image |
+| `src/history.js` | undo |
 | `src/flow.js`, `src/sphere.js`, `src/relief.js`, `src/sheets.js` | Pólya field, Riemann sphere, relief, Riemann surfaces |
 | `lessons/en/`, `lessons/ru/` | lesson texts, ordered by the number in the file name |
-| `site/` | the course page and the lesson-to-HTML converter |
+| `site/` | the course page, search and cheat sheet, the lesson-to-HTML converter |
 | `vendor/katex/` | KaTeX (MIT): checks the formulas at build time, renders the open lesson in the browser |
 
 Interface strings in the code are in Russian because they serve as dictionary keys: `src/i18n.js` maps them to English,
@@ -86,7 +91,7 @@ Every push to `main` runs the tests and publishes the site to GitHub Pages (`.gi
 
 ## Adding a lesson
 
-Create `lessons/ru/54-name.md` and a file with the same name in `lessons/en/`, then rebuild. The header has `title`,
+Create `lessons/ru/57-name.md` and a file with the same name in `lessons/en/`, then rebuild. The header has `title`,
 `stage` and `short`, followed by markdown with formulas in `$…$` and blocks `::: kind Title`. All kinds are described
 at the top of `site/markdown.mjs`: `def`, `example`, `more`, `guess`, `try`, and the problems `input`, `quiz`, `do`.
 
@@ -100,7 +105,6 @@ computation of the answer. To link to another lesson use its name, `lesson {{int
 - A function containing an integral with a parameter (`F(w) = ∮_γ f(z)/(z-w) dz`) can be evaluated at a point
   but not drawn as a portrait.
 - A `curve` cannot be dragged, only changed through its formula or a slider.
-- Images are drawn for contours, not for regions.
 - Of the infinitely many sheets of a logarithm three are drawn.
 - Solved problems are remembered by their number in the lesson, so add new problems at the end.
 
