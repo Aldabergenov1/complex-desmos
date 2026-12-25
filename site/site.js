@@ -7,12 +7,13 @@ import { TEXT } from './text.js';
 import { createSheet } from './sheet.js';
 import { createGuide } from './guide.js';
 import { createProgress } from './progress.js';
-import { drawSpiral } from './spiral.js';
+import { COURSE } from '../course/config.js';
+import { drawMap } from '../course/map.js';
 
 const $ = (id) => document.getElementById(id);
 const store = {
-  get(key, fallback) { try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; } },
-  set(key, value) { try { localStorage.setItem(key, value); } catch { /* storage is blocked */ } },
+  get(key, fallback) { try { return localStorage.getItem(`${COURSE.id}-${key}`) ?? fallback; } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem(`${COURSE.id}-${key}`, value); } catch { /* storage is blocked */ } },
   json(key, fallback) { try { return JSON.parse(this.get(key, '')) ?? fallback; } catch { return fallback; } },
 };
 function el(tag, props = {}, ...children) {
@@ -21,14 +22,23 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
-let lang = store.get('contour-lang', 'ru') === 'en' ? 'en' : 'ru';
-let theme = store.get('contour-theme', null) || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-const t = () => TEXT[lang];
+let lang = store.get('lang', 'ru') === 'en' ? 'en' : 'ru';
+let theme = store.get('theme', null) || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+const TEXTS = { ru: { ...TEXT.ru, ...COURSE.ru }, en: { ...TEXT.en, ...COURSE.en } };
+const t = () => TEXTS[lang];
 const lessons = () => LESSONS[lang];
 
 const progress = createProgress(store, LESSONS.ru);
 
 // ---------- calculator: one for the whole site, only its scene and place change ----------
+// It is a page of its own in a frame and gives window.engine:
+//   lesson(scene)        open a scene of a lesson, in the compact layout and without saving it
+//   calculator(code)     open as an ordinary calculator, with the scene from the code or the last one
+//   sleep(on)            the reader does not see it: draw nothing until sleep(false)
+//   lang(code), theme(name)
+//   checkAnswer(spec, text)    -> { status: 'right' | 'wrong' | 'error', shown: how it was read, say: explanation }
+//   checkScene(checks, keep)   -> are the conditions met in the open scene
+//   changedRows(keep)          -> which of the rows that must stay are missing
 
 let calcReady = null;
 function calculator() {
@@ -37,9 +47,9 @@ function calculator() {
     frame.title = t().calc;
     frame.allow = 'clipboard-write';
     frame.onload = () => {
-      const kontur = frame.contentWindow.kontur;
-      kontur.lang(lang); kontur.theme(theme);
-      resolve(kontur);
+      const { engine } = frame.contentWindow;
+      engine.lang(lang); engine.theme(theme);
+      resolve(engine);
     };
     frame.srcdoc = $('calc-source').textContent.replaceAll('<\\/script', '</script');
     $('calc').append(frame);
@@ -82,13 +92,13 @@ $('text').addEventListener('focusin', (e) => { if (e.target.matches('input') && 
 
 // ---------- roadmap ----------
 
-function drawMap() {
+function showPicture() {
   const list = lessons(), here = progress.last;
-  $('ring').innerHTML = drawSpiral({ lessons: list, isDone: progress.isDone, here, dark: theme === 'dark', t: t() });
-  const say = (l) => { $('ring-title').textContent = l ? `${l === rest ? `${t().stopped} ` : ''}${list.indexOf(l) + 1}. ${l.title}` : '\u00a0'; };
+  $('map-picture').innerHTML = drawMap({ lessons: list, isDone: progress.isDone, here, dark: theme === 'dark', t: t() });
+  const say = (l) => { $('map-title').textContent = l ? `${l === rest ? `${t().stopped} ` : ''}${list.indexOf(l) + 1}. ${l.title}` : '\u00a0'; };
   const rest = list.find((l) => l.id === here);
   say(rest);
-  for (const n of $('ring').querySelectorAll('.node')) {
+  for (const n of $('map-picture').querySelectorAll('.node')) {
     n.onpointerenter = n.onfocus = () => say(list[n.dataset.k]);
     n.onpointerleave = n.onblur = () => say(rest);
   }
@@ -96,7 +106,7 @@ function drawMap() {
 
 function showMap() {
   const list = lessons();
-  drawMap();
+  showPicture();
   $('stages').replaceChildren(...[...new Set(list.map((l) => l.stage))].flatMap((stage) => {
     const mine = list.filter((l) => l.stage === stage), n = mine.filter((l) => progress.isDone(l.id)).length;
     return [
@@ -218,8 +228,8 @@ const setup = {
     result.setAttribute('role', 'status');
     node.append(el('div', { className: 'actions' }, button(t().check, 'main', async () => {
       if (!node.classList.contains('on') || waiting === node) { await showScene(node, true); verdict(result, '', t().open); return; }
-      const ok = (await calculator()).checkScene(spec.checks, spec.keep);
-      verdict(result, ok ? 'right' : 'wrong', ok ? t().right : t().notYet);
+      const calc = await calculator(), changed = calc.changedRows(spec.keep), ok = calc.checkScene(spec.checks, spec.keep);
+      verdict(result, ok ? 'right' : 'wrong', ok ? t().right : changed.length ? t().keepRows(changed.join(';  ')) : t().notYet);
       if (ok) win();
     })), result);
   },
@@ -336,15 +346,15 @@ function applySettings() {
   $('theme').title = t().theme;
   $('theme').setAttribute('aria-label', t().theme);
   sheet.translate(t());
-  calcReady?.then((kontur) => { kontur.lang(lang); kontur.theme(theme); });
+  calcReady?.then((engine) => { engine.lang(lang); engine.theme(theme); });
 }
 
-$('lang').onclick = () => { lang = lang === 'en' ? 'ru' : 'en'; store.set('contour-lang', lang); applySettings(); route(true); };
+$('lang').onclick = () => { lang = lang === 'en' ? 'ru' : 'en'; store.set('lang', lang); applySettings(); route(true); };
 $('theme').onclick = () => {
   theme = theme === 'dark' ? 'light' : 'dark';
-  store.set('contour-theme', theme);
+  store.set('theme', theme);
   applySettings();
-  if (document.body.dataset.page === 'map') drawMap();
+  if (document.body.dataset.page === 'map') showPicture();
 };
 
 /** Scrolls to the node, and once more when the fonts have come and moved the text, unless the reader is already scrolling. */

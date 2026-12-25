@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/math.test.mjs test/lessons.test.mjs",
+    "test": "node --test test/math.test.mjs test/claims.test.mjs test/course.test.mjs",
     "build": "node build.mjs"
   }
 }

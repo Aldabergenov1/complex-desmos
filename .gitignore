@@ -1,6 +1,7 @@
 # build output: npm run build
 course.html
 contour.html
+_site/
 
 node_modules/
 .claude/

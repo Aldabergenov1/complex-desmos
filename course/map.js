@@ -27,8 +27,11 @@ export function layout(n) {
   return { points, size: Math.min(22, 0.38 * nearest), path: (i, j) => `M ${line(angles[i], angles[j])}` };
 }
 
-/** Markup of the map. lessons: [{ id, title, stage }]; isDone(id); here: id of the lesson where the reader stopped, or null; t: texts. */
-export function drawSpiral({ lessons, isDone, here, dark, t }) {
+/**
+ * Markup of the map. The shell expects links a.node with data-k, the number of the lesson from zero.
+ * lessons: [{ id, title, stage }]; isDone(id); here: id of the lesson where the reader stopped, or null; t: texts.
+ */
+export function drawMap({ lessons, isDone, here, dark, t }) {
   const { points, size, path } = layout(lessons.length);
   const light = dark ? '0.62 0.115' : '0.74 0.125';
   const hues = Array.from({ length: 25 }, (_, k) => `oklch(${light} ${28.6 - k * 15}) ${k * 15}deg`);
@@ -41,5 +44,5 @@ export function drawSpiral({ lessons, isDone, here, dark, t }) {
     return `<a class="node ${state}" href="#lesson/${l.id}" data-k="${k}" aria-label="${label}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="${(l.id === here ? 1.15 : 1) * size}"/><text style="font-size: ${(1.05 * size).toFixed(1)}px">${k + 1}</text></a>`;
   }).join('');
   return `<div class="disc" style="background: radial-gradient(circle closest-side, ${rings.join(', ')}), conic-gradient(from 90deg, ${hues.join(', ')})"></div>
-    <svg viewBox="-260 -260 520 520" role="group" aria-label="${t.ring}">${links}${nodes}</svg>`;
+    <svg viewBox="-260 -260 520 520" role="group" aria-label="${t.mapLabel}">${links}${nodes}</svg>`;
 }

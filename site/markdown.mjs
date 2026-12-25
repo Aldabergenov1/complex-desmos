@@ -6,8 +6,9 @@
 //   example  a worked example
 //   more     collapsed details
 //   guess    "guess first": a question, a --- line, the answer (revealed by a button)
-//   try      an experiment; the first line "scene: {…}" is loaded into the calculator
-//   do       a calculator task: scene, then "check: I = 4πi; J = 0" and, if needed, "keep: f(z) = 1/z"
+//   try      an experiment; the first line "scene: {…}" is loaded into the calculator;
+//            its keys that begin with "expect" are for test/engine.mjs and are not sent to the reader
+//   do       a calculator task: scene, then "check: I = 4πi; J = 0" (a semicolon inside [ ] does not divide) and, if needed, "keep: f(z) = 1/z"
 //   quiz     options "- [x] answer :: explanation"
 //   input    a typed answer: "answer: …", "var: z" for functions, traps "wrong: value :: explanation",
 //            a hint "hint: …", and the solution after a blank line
@@ -51,7 +52,8 @@ function render(text, where) {
     }
     return `<p>${inline(lines.join(' '))}</p>`;
   }).join('\n');
-  return html.replace(/\u0001(\d+)\u0002/g, (_, k) => math[+k]);
+  // A comma or a period after a short formula stays with it; a long formula may still be broken between lines.
+  return html.replace(/\u0001(\d+)\u0002([.,;:!?)»”]+)?/g, (_, k, mark = '') => (mark && math[+k].length < 43 ? `<span class="joined">${math[+k]}${mark}</span>` : math[+k] + mark));
 }
 
 const unwrap = (html) => html.replace(/^<p>([\s\S]*)<\/p>$/, '$1');
@@ -98,7 +100,7 @@ export function parseLesson(source, file, base = null) {
     do: (name, body, title) => {
       const [fields, text] = readFields(body, ['scene', 'check', 'keep']);
       const scene = addScene(title, fields), entry = scenes.at(-1), from = base?.scenes[scenes.length - 1];
-      entry.checks = fields.check ? fields.check[0].split(';').map((c) => c.trim()) : from.checks;
+      entry.checks = fields.check ? fields.check[0].split(/;(?![^[]*\])/).map((c) => c.trim()) : from.checks;
       entry.keep = fields.keep ?? from?.keep ?? [];
       return task('do', ` data-scene="${attr(scene)}" data-spec="${attr({ checks: entry.checks, keep: entry.keep })}"`, name, md(text));
     },
@@ -136,8 +138,9 @@ export function parseLesson(source, file, base = null) {
       scenes.push({ ...from, title });
       return from.scene;
     }
-    const { expect, expectSame, expectRow, ...scene } = JSON.parse(fields.scene[0]);
-    scenes.push({ title, scene, expect, expectSame, expectRow });
+    const all = Object.entries(JSON.parse(fields.scene[0])), forTests = ([key]) => key.startsWith('expect');
+    const scene = Object.fromEntries(all.filter((e) => !forTests(e)));
+    scenes.push({ title, scene, ...Object.fromEntries(all.filter(forTests)) });
     return scene;
   }
 

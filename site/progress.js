@@ -1,7 +1,7 @@
 // What the reader has done: finished lessons, solved problems, the last lesson and the place in each of them.
 // Everything lives in the storage of this browser; a link carries it to another one.
 
-const KEYS = { done: 'contour-done', solved: 'contour-solved', last: 'contour-last', places: 'contour-places' };
+const KEYS = { done: 'done', solved: 'solved', last: 'last', places: 'places' };
 
 const pack = (value) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(value)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unpack = (code) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))));

@@ -8,7 +8,7 @@ import { modulus, sub } from './complex.js';
 import { EXAMPLES } from './examples.js';
 import { T, getLang, setLang, tr, translatePage } from './i18n.js';
 import { applyTheme, colors, systemTheme } from './theme.js';
-import { checkAnswer, checkScene } from './answers.js';
+import { changedRows, checkAnswer, checkScene } from './answers.js';
 import { Flow } from './flow.js';
 import { PANELS } from './panels.js';
 import { MESHES } from './region.js';
@@ -660,7 +660,7 @@ restore();
 forgetPast();
 
 /** Control from the course page. */
-window.kontur = {
+window.engine = {
   lesson(scene) { persist = false; compact = true; document.documentElement.classList.add('compact'); load(scene); forgetPast(); },
   calculator(code) {
     clearTimeout(saveTimer);
@@ -680,6 +680,7 @@ window.kontur = {
   theme: useTheme,
   checkAnswer,
   checkScene: (checks, keep) => checkScene(state.rows.map((r) => r.text), checks, keep),
+  changedRows: (keep) => changedRows(state.rows.map((r) => r.text), keep),
 };
 new ResizeObserver(requestDraw).observe($('plane'));
 new ResizeObserver(requestDraw).observe($('trace').parentElement);

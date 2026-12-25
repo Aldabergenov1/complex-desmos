@@ -82,7 +82,8 @@ The sources are ES modules, so `index.html` opens only through a server (`python
 | `src/history.js` | undo |
 | `src/flow.js`, `src/sphere.js`, `src/relief.js`, `src/sheets.js` | Pólya field, Riemann sphere, relief, Riemann surfaces |
 | `lessons/en/`, `lessons/ru/` | lesson texts, ordered by the number in the file name |
-| `site/` | the course page, search and cheat sheet, the lesson-to-HTML converter |
+| `course/` | what in the site belongs to this very course: texts, the spiral map |
+| `site/` | the shell of a course: the page, search and cheat sheet, progress, the lesson-to-HTML converter |
 | `vendor/katex/` | KaTeX (MIT): checks the formulas at build time, renders the open lesson in the browser |
 
 Interface strings in the code are in Russian because they serve as dictionary keys: `src/i18n.js` maps them to English,

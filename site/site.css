@@ -27,24 +27,14 @@ nav a[aria-current] { color: var(--ink); box-shadow: inset 0 -3px var(--accent);
 [data-page=index] #index { display: block; }
 [data-page=lesson] #text, [data-page=lesson] #calc, [data-page=calc] #calc { display: block; }
 
-/* Roadmap: a contour going around zero on the portrait of f(z) = z */
+/* Roadmap. The picture itself is styled in course/map.css */
 #map { grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 28px 64px; max-width: 1180px; margin: 0 auto; padding: 48px 28px 80px; align-items: start; }
 h1 { font: 44px/1.12 var(--math); margin: 0 0 18px; text-wrap: balance; }
 .intro p { margin: 0 0 24px; max-width: 34em; }
 .go { display: inline-block; background: var(--ink); color: var(--bg); text-decoration: none; border-radius: 8px; padding: 11px 20px; }
 .go:hover { background: var(--ink); opacity: .85; }
-.ring { grid-column: 2; grid-row: 1 / 3; position: sticky; top: calc(var(--bar) + 28px); }
-#ring { position: relative; aspect-ratio: 1; } #ring-title { margin: 14px 0 0; text-align: center; font-size: 21px; min-height: 1.55em; }
-.ring svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.ring .disc { position: absolute; inset: 0; border-radius: 50%; }
-.ring svg { position: relative; }
-.ring .node circle { fill: #fff; stroke: #1b2330; stroke-width: 2; }
-.ring .node text { font: 17px var(--math); text-anchor: middle; dominant-baseline: central; fill: #1b2330; }
-.ring .node.done circle { fill: #1b2330; } .ring .node.done text { fill: #fff; }
-.ring .node:hover circle, .ring .node:focus-visible circle { stroke: var(--accent); stroke-width: 5; }
-.ring .node:focus-visible { outline: none; }
-.ring .node.here circle { fill: #c2410c; stroke: #fff; stroke-width: 3; } .ring .node.here text { fill: #fff; }
-.ring .link { fill: none; stroke: #fff; stroke-width: 4; } .ring .between { stroke-dasharray: .1 9; stroke-linecap: round; }
+.map-side { grid-column: 2; grid-row: 1 / 3; position: sticky; top: calc(var(--bar) + 28px); }
+#map-picture { position: relative; aspect-ratio: 1; } #map-title { margin: 14px 0 0; text-align: center; font-size: 21px; min-height: 1.55em; }
 #move p { margin: 14px 0 8px; font-size: 17px; color: var(--soft); } #move input { width: 100%; font-size: 16px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--wash); color: var(--ink); } #move .actions { display: flex; gap: 14px; }
 .left { color: var(--soft); font-size: 16px; } .left .plain { padding: 0; }
 .part { margin-left: 12px; font-weight: 400; font-size: 16px; color: var(--soft); } .tick { font-style: normal; color: var(--good); }
@@ -72,7 +62,7 @@ article p { margin: 0 0 14px; } article ul { margin: 0 0 14px; padding-left: 22p
 code { white-space: nowrap; font: 1em var(--math); background: var(--wash); border-radius: 4px; padding: 1px 5px; }
 .formula { overflow-x: auto; overflow-y: hidden; margin: 4px 0 16px; padding: 2px 0; }
 .formula .katex-display { margin: 0; }
-.katex { font-size: 1em; }
+.katex { font-size: 1em; } .joined { white-space: nowrap; }
 .table { overflow-x: auto; margin-bottom: 16px; }
 table { border-collapse: collapse; font-size: 18px; } th, td { text-align: left; padding: 8px 14px 8px 0; border-bottom: 1px solid var(--line); vertical-align: middle; } th { font-weight: 600; }
 .def { background: var(--wash); border-radius: 10px; padding: 16px 20px 4px; margin: 18px 0; }
@@ -145,7 +135,7 @@ article ol { margin: 0 0 14px; padding-left: 24px; }
 
 @media (max-width: 1000px) {
   #map { grid-template-columns: minmax(0, 1fr); padding: 30px 20px 60px; gap: 24px; }
-  .ring { grid-column: 1; grid-row: auto; position: static; width: min(100%, 460px); margin: 0 auto; } #ring-title { font-size: 19px; }
+  .map-side { grid-column: 1; grid-row: auto; position: static; width: min(100%, 460px); margin: 0 auto; } #map-title { font-size: 19px; }
   h1 { font-size: 34px; }
   .bar { gap: 12px; padding: 0 14px; } nav a { padding: 0 8px; }
   .stages h2 { position: sticky; top: var(--bar); z-index: 1; background: var(--bg); margin: 14px 0 0; padding: 12px 0 8px; }

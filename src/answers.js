@@ -46,12 +46,17 @@ export function checkAnswer(spec, text) {
  * and the rows from keep must stay untouched. Tolerance 0.02: points are moved with a mouse.
  */
 export function checkScene(rows, checks, keep = []) {
-  const texts = rows.map((r) => r.replace(/\s/g, ''));
-  if (!keep.every((k) => texts.includes(k.replace(/\s/g, '')))) return false;
+  if (changedRows(rows, keep).length) return false;
   return checks.every((check) => {
     const [left, right] = check.split('=');
     const extra = [left, right].map((text, k) => ({ id: `check${k}`, text }));
     const items = buildScene([...rows.map((text, id) => ({ id, text })), ...extra]).items.slice(-2);
     return items.every((it) => !it.error && it.value) && same(items[0].value, items[1].value, 0.02);
   });
+}
+
+/** Rows from keep that are no longer in the scene. */
+export function changedRows(rows, keep) {
+  const bare = (s) => s.replace(/\s/g, ''), texts = rows.map(bare);
+  return keep.filter((k) => !texts.includes(bare(k)));
 }
